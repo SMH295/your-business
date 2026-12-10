@@ -1,7 +1,7 @@
 {
   "name": "your-business",
   "version": "1.2.4",
-  "description": "Sistema POS para pequeÃ±os negocios",
+  "description": "Sistema POS para pequeños negocios",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "node dev.js",
@@ -37,6 +37,10 @@
     "directories": {
       "output": "dist"
     },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
     "win": {
       "target": "nsis",
       "icon": "resources/icon.ico"
