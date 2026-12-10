@@ -5,3 +5,4 @@ landing/YourBusiness-Setup.exe
 *.log
 .env
 .gstack/
+.cloudflare/

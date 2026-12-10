@@ -18,7 +18,7 @@ export default function Setup({ onComplete }) {
       window.api.telemetry.track('business_configured', {})
       onComplete(negocio)
     } catch (err) {
-      setError('Ocurrió un error. Intentá de nuevo.')
+      setError('Ocurrió un error. Intenta de nuevo.')
     } finally {
       setLoading(false)
     }
@@ -29,7 +29,7 @@ export default function Setup({ onComplete }) {
       <div className="bg-white rounded-xl shadow-md p-10 w-full max-w-sm text-center">
         <div className="text-5xl mb-4">🏪</div>
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Bienvenido a Your Business</h1>
-        <p className="text-sm text-gray-500 mb-8">Configurá el nombre de tu negocio para comenzar</p>
+        <p className="text-sm text-gray-500 mb-8">Configura el nombre de tu negocio para comenzar</p>
 
         <form onSubmit={handleSubmit} className="text-left">
           <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">

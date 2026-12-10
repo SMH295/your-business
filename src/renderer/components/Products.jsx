@@ -31,7 +31,7 @@ function ProductModal({ product, onSave, onClose }) {
     const e = {}
     if (nombre.trim().length < 2) e.nombre = 'Mínimo 2 caracteres'
     const p = parsePrecio(precio)
-    if (isNaN(p) || p <= 0) e.precio = 'Ingresá un número válido mayor a 0 (ej: 22.000 o 22,50)'
+    if (isNaN(p) || p <= 0) e.precio = 'Ingresa un número válido mayor a 0 (ej: 22.000 o 22,50)'
     return e
   }
 
@@ -93,7 +93,7 @@ function PaywallModal({ onClose, onGoToPlan }) {
             El plan Gratis permite hasta {FREE_PRODUCT_HARD} productos
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Actualizá a Pro para agregar productos ilimitados y desbloquear exportaciones y Análisis IA.
+            Actualiza a Pro para agregar productos ilimitados y desbloquear exportaciones y Análisis IA.
           </p>
         </div>
         <div className="flex gap-3 justify-center pt-2">
@@ -219,7 +219,7 @@ export default function Products({ onGoToPlan }) {
 
       <div className="flex-1 overflow-y-auto p-6 bg-gray-50 dark:bg-gray-900">
         {productos.length === 0 ? (
-          <EmptyState icon="📦" message="Aún no tenés productos. ¡Agregá tu primero!" />
+          <EmptyState icon="📦" message="Aún no tienes productos. ¡Agrega tu primero!" />
         ) : productosFiltrados.length === 0 ? (
           <p className="text-sm text-gray-400 text-center mt-10">No se encontraron productos.</p>
         ) : (

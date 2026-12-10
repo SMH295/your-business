@@ -95,7 +95,7 @@ Datos de ventas del ${d} de ${m} de ${y}:
 Analiza brevemente este día: qué se vendió, si fue un buen día, y 1-2 recomendaciones concretas.`
 
       const reply = await window.api.ai.chat({
-        messages: [{ role: 'user', content: 'Analizá las ventas de este día y dame insights y recomendaciones.' }],
+        messages: [{ role: 'user', content: 'Analiza las ventas de este día y dame insights y recomendaciones.' }],
         apiKey,
         businessContext: context
       })
@@ -230,7 +230,7 @@ Analiza brevemente este día: qué se vendió, si fue un buen día, y 1-2 recome
           {!selectedDate ? (
             <div className="flex flex-col items-center justify-center h-full text-center select-none">
               <span className="text-5xl mb-4">📅</span>
-              <p className="text-gray-500 dark:text-gray-400 font-medium">Seleccioná un día</p>
+              <p className="text-gray-500 dark:text-gray-400 font-medium">Selecciona un día</p>
               <p className="text-gray-400 dark:text-gray-500 text-sm mt-1">Ver ventas, órdenes, notas y análisis IA</p>
             </div>
           ) : (
@@ -300,7 +300,7 @@ Analiza brevemente este día: qué se vendió, si fue un buen día, y 1-2 recome
                     <textarea
                       value={note}
                       onChange={e => handleNoteChange(e.target.value)}
-                      placeholder="Anotá algo sobre este día — eventos especiales, observaciones, recordatorios..."
+                      placeholder="Anota algo sobre este día — eventos especiales, observaciones, recordatorios..."
                       rows={3}
                       className="w-full text-sm text-gray-700 dark:text-gray-300 bg-transparent resize-none outline-none placeholder-gray-300 dark:placeholder-gray-600 leading-relaxed"
                     />
@@ -327,7 +327,7 @@ Analiza brevemente este día: qué se vendió, si fue un buen día, y 1-2 recome
 
                     {!apiKey && (
                       <p className="text-xs text-gray-400">
-                        Configurá tu API Key en <strong className="text-gray-500">Configuración → Análisis IA</strong> para analizar las ventas de cada día con IA.
+                        Configura tu API Key en <strong className="text-gray-500">Configuración → Análisis IA</strong> para analizar las ventas de cada día con IA.
                       </p>
                     )}
                     {apiKey && dayDetail.count === 0 && !aiAnalysis && (

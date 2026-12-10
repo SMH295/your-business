@@ -172,10 +172,10 @@ Ayuda al dueño con análisis de ventas, estrategias, preguntas sobre sus produc
         <span style={{ fontSize: '28px' }}>🔑</span>
         <div>
           <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#14532d', margin: 0 }}>
-            Activá el Chat IA — es 100% gratis
+            Activa el Chat IA — es 100% gratis
           </h3>
           <p style={{ fontSize: '12px', color: '#166534', margin: 0 }}>
-            Solo necesitás una cuenta de Google y seguir estos 4 pasos
+            Solo necesitas una cuenta de Google y seguir estos 4 pasos
           </p>
         </div>
       </div>
@@ -183,10 +183,10 @@ Ayuda al dueño con análisis de ventas, estrategias, preguntas sobre sus produc
       {/* Steps */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px' }}>
         {[
-          { n: 1, text: 'Abrí', link: 'aistudio.google.com', post: 'en tu navegador' },
+          { n: 1, text: 'Abre', link: 'aistudio.google.com', post: 'en tu navegador' },
           { n: 2, text: 'Clic en', bold: '"Get API key"', post: 'en el menú de la izquierda' },
-          { n: 3, text: 'Clic en', bold: '"Create API key"', post: '→ elegí', bold2: '"Default Gemini Project"', warn: '(¡no uses otro proyecto!)' },
-          { n: 4, text: 'Copiá la clave que empieza con', bold: '"AIza..."', post: 'y pegala abajo' },
+          { n: 3, text: 'Clic en', bold: '"Create API key"', post: '→ elige', bold2: '"Default Gemini Project"', warn: '(¡no uses otro proyecto!)' },
+          { n: 4, text: 'Copia la clave que empieza con', bold: '"AIza..."', post: 'y pégala abajo' },
         ].map(s => (
           <div key={s.n} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
             <span style={{
@@ -209,7 +209,7 @@ Ayuda al dueño con análisis de ventas, estrategias, preguntas sobre sus produc
         <input
           type="text" value={keyInput} onChange={e => setKeyInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && saveKey()}
-          placeholder="Pegá tu clave aquí: AIza..."
+          placeholder="Pega tu clave aquí: AIza..."
           style={{
             flex: 1, border: '1.5px solid #86efac', borderRadius: '10px',
             padding: '10px 14px', fontSize: '13px', outline: 'none', background: '#fff'
@@ -292,7 +292,7 @@ Ayuda al dueño con análisis de ventas, estrategias, preguntas sobre sus produc
           value={input} onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()}
           disabled={sending}
-          placeholder="Preguntá algo sobre tu negocio..."
+          placeholder="Pregunta algo sobre tu negocio..."
           className="dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:border-gray-600"
           style={{
             flex: 1, border: '1.5px solid #e5e7eb', borderRadius: '10px',

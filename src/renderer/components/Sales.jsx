@@ -64,7 +64,7 @@ export default function Sales() {
       setToast({ msg: `Venta #${numero_orden} registrada`, type: 'success' })
     } catch (err) {
       console.error(err)
-      setToast({ msg: 'Error al guardar la venta. Intentá de nuevo.', type: 'error' })
+      setToast({ msg: 'Error al guardar la venta. Intenta de nuevo.', type: 'error' })
     } finally {
       setLoading(false)
     }

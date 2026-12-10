@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import { auth, db } from './firebase'
-import { onAuthStateChanged, signOut } from 'firebase/auth'
-import { doc, getDoc } from 'firebase/firestore'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+
+// Pon en false para volver a la app normal
+const MODO_GRABACION = false
 import Auth from './components/Auth'
 import Setup from './components/Setup'
 import Sales from './components/Sales'
@@ -14,6 +14,77 @@ import Calendar from './components/Calendar'
 import Plan from './components/Plan'
 import { LanguageProvider, useT } from './LanguageContext'
 import { EntitlementsContext, DEFAULT_ENTS, can } from './EntitlementsContext'
+
+// ─── Modo grabación: hook de paneo horizontal ────────────────────────────────
+function usePanScroll(enabled) {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    if (!enabled) return
+    const el = ref.current
+    if (!el) return
+
+    let startX = 0, startScroll = 0, dragging = false, moved = false
+
+    const onDown = (e) => {
+      startX = e.clientX
+      startScroll = el.scrollLeft
+      dragging = true
+      moved = false
+      el.style.cursor = 'grab'
+    }
+
+    const onMove = (e) => {
+      if (!dragging) return
+      const dx = e.clientX - startX
+      if (!moved && Math.abs(dx) > 5) moved = true
+      if (moved) {
+        el.scrollLeft = startScroll - dx
+        el.style.cursor = 'grabbing'
+      }
+    }
+
+    const onUp = () => {
+      dragging = false
+      el.style.cursor = ''
+    }
+
+    // Atajos 1/2/3 para scroll suave a posiciones fijas
+    const onKey = (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return
+      if (e.key === '1') el.scrollTo({ left: 0, behavior: 'smooth' })
+      if (e.key === '2') el.scrollTo({ left: (el.scrollWidth - el.clientWidth) / 2, behavior: 'smooth' })
+      if (e.key === '3') el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' })
+    }
+
+    el.addEventListener('mousedown', onDown)
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      el.removeEventListener('mousedown', onDown)
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [enabled])
+
+  return ref
+}
+
+// ─── Estilos de scrollbar inyectados vía DOM (evita <style> en JSX) ──────────
+if (MODO_GRABACION) {
+  const s = document.createElement('style')
+  s.textContent = `
+    .grabacion-scroll::-webkit-scrollbar { height: 10px; }
+    .grabacion-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.08); }
+    .grabacion-scroll::-webkit-scrollbar-thumb { background: #10B981; border-radius: 999px; }
+    .grabacion-scroll main,
+    .grabacion-scroll main > *,
+    .grabacion-scroll main > * > * { min-height: 0; }
+  `
+  document.head.appendChild(s)
+}
 
 function ConsentBanner({ onAccept, onReject }) {
   const { t } = useT()
@@ -64,13 +135,13 @@ function AppInner() {
   const { t } = useT()
   const [authUser,    setAuthUser]    = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [deviceError, setDeviceError] = useState('')
-  const [status,      setStatus]      = useState('loading')
+  const [status,     setStatus]      = useState('loading')
   const [negocio,     setNegocio]     = useState(null)
   const [activeTab,   setActiveTab]   = useState('sales')
   const [darkMode,    setDarkMode]    = useState(() => localStorage.getItem('theme') === 'dark')
   const [consent,     setConsent]     = useState(undefined)
   const [ents,        setEnts]        = useState(DEFAULT_ENTS)
+  const panRef = usePanScroll(MODO_GRABACION)
 
   const refreshEnts = useCallback(async (email) => {
     try {
@@ -85,34 +156,28 @@ function AppInner() {
     localStorage.setItem('theme', darkMode ? 'dark' : 'light')
   }, [darkMode])
 
-  // Watch Firebase auth state
-  useEffect(() => {
-    return onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        try {
-          const deviceId  = await window.api.app.getDeviceId()
-          const deviceDoc = await getDoc(doc(db, 'devices', user.uid))
-          if (deviceDoc.exists() && deviceDoc.data().deviceId !== deviceId) {
-            await signOut(auth)
-            setDeviceError('Esta cuenta ya está activa en otro dispositivo.')
-            setAuthUser(null)
-            setAuthLoading(false)
-            return
-          }
-        } catch (_) {}
-        // Open the per-user database before doing anything else
-        await window.api.db.switchUser(user.uid, user.email)
-        setAuthUser(user)
-        refreshEnts(user.email)
-      } else {
-        // Close user DB on logout so no data leaks to the next session
-        await window.api.db.closeUser().catch(() => {})
-        setAuthUser(null)
-        setEnts(DEFAULT_ENTS)
-      }
-      setAuthLoading(false)
-    })
+  const signIn = useCallback(async (user) => {
+    // Open the per-user database before doing anything else
+    await window.api.db.switchUser(user.id, user.email)
+    setAuthUser(user)
+    refreshEnts(user.email)
   }, [refreshEnts])
+
+  async function signOutUser() {
+    // Close user DB on logout so no data leaks to the next session
+    await window.api.db.closeUser().catch(() => {})
+    await window.api.auth.logout().catch(() => {})
+    setAuthUser(null)
+    setEnts(DEFAULT_ENTS)
+  }
+
+  // Restore the saved session on startup
+  useEffect(() => {
+    window.api.auth.restore()
+      .then(r => (r.ok ? signIn(r.user) : null))
+      .catch(() => {})
+      .finally(() => setAuthLoading(false))
+  }, [signIn])
 
   // Load consent once app is fully ready
   useEffect(() => {
@@ -145,7 +210,7 @@ function AppInner() {
   )
 
   if (!authUser) return (
-    <Auth onAuth={(user) => { setDeviceError(''); setAuthUser(user) }} deviceError={deviceError} />
+    <Auth onAuth={signIn} />
   )
 
   if (status === 'loading') return (
@@ -163,7 +228,19 @@ function AppInner() {
 
   return (
     <EntitlementsContext.Provider value={entCtx}>
-      <div className="flex h-full bg-gray-50 dark:bg-gray-900 overflow-hidden">
+      {/* Outer scroll container — solo activo en modo grabación */}
+      <div
+        ref={panRef}
+        className={MODO_GRABACION ? 'grabacion-scroll' : ''}
+        style={MODO_GRABACION
+          ? { width: '100vw', height: '100vh', overflowX: 'auto', overflowY: 'hidden' }
+          : { width: '100%', height: '100%' }}
+      >
+        {/* Inner app layout — min-width fijo en modo grabación */}
+        <div
+          className="flex h-full bg-gray-50 dark:bg-gray-900 overflow-hidden"
+          style={MODO_GRABACION ? { minWidth: '1280px', height: '100vh' } : undefined}
+        >
         {/* Sidebar */}
         <aside className="w-52 flex-shrink-0 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
           <div className="px-5 py-5 border-b border-gray-100 dark:border-gray-700">
@@ -199,7 +276,7 @@ function AppInner() {
               </button>
             )}
             <button
-              onClick={async () => { await window.api.db.closeUser().catch(() => {}); signOut(auth) }}
+              onClick={signOutUser}
               className="w-full text-xs text-gray-400 hover:text-red-500 transition-colors text-center py-1"
             >
               {t('app.logout')}
@@ -220,6 +297,8 @@ function AppInner() {
             <Settings
               negocio={negocio}
               onNegocioUpdate={(n) => setNegocio(n)}
+              userEmail={authUser?.email}
+              onEmailChange={(user) => { setAuthUser(user); refreshEnts(user.email) }}
               darkMode={darkMode}
               onToggleDark={() => setDarkMode(v => !v)}
             />
@@ -232,13 +311,14 @@ function AppInner() {
           )}
         </main>
 
-        {consent === null && (
-          <ConsentBanner
-            onAccept={() => handleConsent(true)}
-            onReject={() => handleConsent(false)}
-          />
-        )}
-      </div>
+          {consent === null && (
+            <ConsentBanner
+              onAccept={() => handleConsent(true)}
+              onReject={() => handleConsent(false)}
+            />
+          )}
+        </div>{/* /inner app layout */}
+      </div>{/* /outer scroll container */}
     </EntitlementsContext.Provider>
   )
 }

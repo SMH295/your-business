@@ -1,8 +1,13 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('api', {
-  app: {
-    getDeviceId: () => ipcRenderer.invoke('app:getDeviceId')
+  auth: {
+    register:       (email, password)       => ipcRenderer.invoke('auth:register', email, password),
+    login:          (email, password)       => ipcRenderer.invoke('auth:login', email, password),
+    restore:        ()                      => ipcRenderer.invoke('auth:restore'),
+    logout:         ()                      => ipcRenderer.invoke('auth:logout'),
+    changePassword: (current, next)         => ipcRenderer.invoke('auth:changePassword', current, next),
+    changeEmail:    (password, newEmail)    => ipcRenderer.invoke('auth:changeEmail', password, newEmail),
   },
   negocio: {
     get: () => ipcRenderer.invoke('negocio:get'),

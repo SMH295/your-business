@@ -1,22 +1,13 @@
-import React, { useState, useEffect } from 'react'
-import { auth, db } from '../firebase'
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  sendPasswordResetEmail
-} from 'firebase/auth'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import React, { useState } from 'react'
 
 const ERROR_MSGS = {
-  'auth/email-already-in-use':   'Este correo ya está registrado.',
-  'auth/invalid-credential':     'Correo o contraseña incorrectos.',
-  'auth/wrong-password':         'Correo o contraseña incorrectos.',
-  'auth/user-not-found':         'No existe una cuenta con ese correo.',
-  'auth/weak-password':          'La contraseña debe tener mínimo 6 caracteres.',
-  'auth/invalid-email':          'El correo ingresado no es válido.',
-  'auth/network-request-failed': 'Sin conexión a internet. Verificá tu red.',
-  'auth/too-many-requests':      'Demasiados intentos. Esperá unos minutos.',
+  email_in_use:        'Este correo ya está registrado.',
+  invalid_credentials: 'Correo o contraseña incorrectos.',
+  weak_password:       'La contraseña debe tener mínimo 8 caracteres.',
+  invalid_email:       'El correo ingresado no es válido.',
+  device_mismatch:     'Esta cuenta ya está activa en otro dispositivo.',
+  too_many_attempts:   'Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.',
+  network:             'Sin conexión a internet. Revisa tu red.',
 }
 
 function EyeIcon({ open }) {
@@ -36,63 +27,30 @@ function EyeIcon({ open }) {
   )
 }
 
-export default function Auth({ onAuth, deviceError }) {
-  const [mode,        setMode]        = useState('login') // 'login' | 'register' | 'reset'
-  const [email,       setEmail]       = useState('')
-  const [password,    setPassword]    = useState('')
-  const [showPass,    setShowPass]    = useState(false)
-  const [error,       setError]       = useState('')
-  const [resetSent,   setResetSent]   = useState(false)
-  const [loading,     setLoading]     = useState(false)
+export default function Auth({ onAuth }) {
+  const [mode,     setMode]     = useState('login') // 'login' | 'register'
+  const [email,    setEmail]    = useState('')
+  const [password, setPassword] = useState('')
+  const [showPass, setShowPass] = useState(false)
+  const [error,    setError]    = useState('')
+  const [loading,  setLoading]  = useState(false)
 
-  useEffect(() => { if (deviceError) setError(deviceError) }, [deviceError])
-
-  function switchMode(m) { setMode(m); setError(''); setResetSent(false) }
+  function switchMode(m) { setMode(m); setError('') }
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setLoading(true)
-
     try {
-      if (mode === 'reset') {
-        await sendPasswordResetEmail(auth, email.trim())
-        setResetSent(true)
-        setLoading(false)
-        return
-      }
-
-      const deviceId = await window.api.app.getDeviceId()
-
-      if (mode === 'register') {
-        const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)
-        await setDoc(doc(db, 'devices', cred.user.uid), {
-          deviceId,
-          email: email.trim(),
-          registeredAt: new Date().toISOString()
-        })
-        onAuth(cred.user)
-      } else {
-        const cred = await signInWithEmailAndPassword(auth, email.trim(), password)
-        const deviceDoc = await getDoc(doc(db, 'devices', cred.user.uid))
-        if (deviceDoc.exists() && deviceDoc.data().deviceId !== deviceId) {
-          await signOut(auth)
-          setError('Esta cuenta ya está activa en otro dispositivo.')
-          return
-        }
-        onAuth(cred.user)
-      }
-    } catch (err) {
-      setError(ERROR_MSGS[err.code] || 'Ocurrió un error. Intentá de nuevo.')
+      const fn = mode === 'register' ? window.api.auth.register : window.api.auth.login
+      const r = await fn(email.trim(), password)
+      if (r.ok) onAuth(r.user)
+      else setError(ERROR_MSGS[r.error] || 'Ocurrió un error. Inténtalo de nuevo.')
+    } catch {
+      setError('Ocurrió un error. Inténtalo de nuevo.')
     } finally {
       setLoading(false)
     }
-  }
-
-  const titles = {
-    login:    'Iniciá sesión en tu cuenta',
-    register: 'Creá tu cuenta gratis',
-    reset:    'Recuperar contraseña',
   }
 
   return (
@@ -105,123 +63,79 @@ export default function Auth({ onAuth, deviceError }) {
             <span className="text-white text-xl font-black">YB</span>
           </div>
           <h1 className="text-xl font-bold text-gray-900">Your Business</h1>
-          <p className="text-sm text-gray-400 mt-0.5">{titles[mode]}</p>
+          <p className="text-sm text-gray-400 mt-0.5">
+            {mode === 'login' ? 'Inicia sesión en tu cuenta' : 'Crea tu cuenta gratis'}
+          </p>
         </div>
 
-        {/* Reset email sent */}
-        {resetSent ? (
-          <div className="text-center space-y-4">
-            <div className="text-4xl">📧</div>
-            <p className="text-sm text-gray-700 font-medium">
-              Te enviamos un email a <span className="text-primary">{email}</span> con el enlace para restablecer tu contraseña.
-            </p>
-            <p className="text-xs text-gray-400">Revisá también la carpeta de spam.</p>
-            <button
-              onClick={() => switchMode('login')}
-              className="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-2.5 rounded-md text-sm transition-colors"
-            >
-              Volver al inicio de sesión
-            </button>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Email */}
+          <div>
+            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
+              Correo electrónico
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="tucorreo@ejemplo.com"
+              required
+              autoFocus
+              className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            />
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email */}
-            <div>
-              <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
-                Correo electrónico
-              </label>
+
+          {/* Password */}
+          <div>
+            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
+              Contraseña
+            </label>
+            <div className="relative">
               <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="tucorreo@ejemplo.com"
+                type={showPass ? 'text' : 'password'}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Mínimo 8 caracteres"
                 required
-                autoFocus
-                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                className="w-full border border-gray-300 rounded-md px-3 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
               />
+              <button
+                type="button"
+                onClick={() => setShowPass(v => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                tabIndex={-1}
+                aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              >
+                <EyeIcon open={showPass} />
+              </button>
             </div>
+          </div>
 
-            {/* Password (hidden on reset mode) */}
-            {mode !== 'reset' && (
-              <div>
-                <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
-                  Contraseña
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPass ? 'text' : 'password'}
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder="Mínimo 6 caracteres"
-                    required
-                    className="w-full border border-gray-300 rounded-md px-3 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                    tabIndex={-1}
-                  >
-                    <EyeIcon open={showPass} />
-                  </button>
-                </div>
-              </div>
-            )}
+          {error && (
+            <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+              {error}
+            </p>
+          )}
 
-            {/* Forgot password link */}
-            {mode === 'login' && (
-              <div className="text-right -mt-1">
-                <button
-                  type="button"
-                  onClick={() => switchMode('reset')}
-                  className="text-xs text-primary hover:underline"
-                >
-                  ¿Olvidaste tu contraseña?
-                </button>
-              </div>
-            )}
-
-            {error && (
-              <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-2.5 rounded-md text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {loading
-                ? 'Cargando...'
-                : mode === 'login'    ? 'Iniciar sesión'
-                : mode === 'register' ? 'Crear cuenta'
-                :                      'Enviar email de recuperación'}
-            </button>
-          </form>
-        )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-2.5 rounded-md text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {loading ? 'Cargando...' : mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+          </button>
+        </form>
 
         {/* Switch between login / register */}
-        {!resetSent && mode !== 'reset' && (
-          <p className="text-center text-xs text-gray-400 mt-5">
-            {mode === 'login' ? '¿No tenés cuenta?' : '¿Ya tenés cuenta?'}{' '}
-            <button
-              onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-              className="text-primary font-semibold hover:underline"
-            >
-              {mode === 'login' ? 'Registrate' : 'Iniciá sesión'}
-            </button>
-          </p>
-        )}
-
-        {/* Back link on reset mode */}
-        {mode === 'reset' && !resetSent && (
-          <p className="text-center text-xs text-gray-400 mt-5">
-            <button onClick={() => switchMode('login')} className="text-primary font-semibold hover:underline">
-              ← Volver
-            </button>
-          </p>
-        )}
+        <p className="text-center text-xs text-gray-400 mt-5">
+          {mode === 'login' ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}{' '}
+          <button
+            onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
+            className="text-primary font-semibold hover:underline"
+          >
+            {mode === 'login' ? 'Regístrate' : 'Inicia sesión'}
+          </button>
+        </p>
       </div>
     </div>
   )

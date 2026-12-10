@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron')
+const { app, BrowserWindow, shell, ipcMain, dialog, safeStorage } = require('electron')
 const { autoUpdater } = require('electron-updater')
 const path = require('path')
 const fs = require('fs')
@@ -80,11 +80,50 @@ function _activateLicense(db, key, email) {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─── Servidor propio (Cloudflare): cuentas y telemetría ──────────────────────
+const _API = 'https://api.yourbusinesspos.com'
+
+async function _apiCall(method, route, body, token) {
+  try {
+    const res = await fetch(_API + route, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    })
+    const data = await res.json().catch(() => ({}))
+    return res.ok ? { ok: true, ...data } : { ok: false, error: data.error || `http_${res.status}` }
+  } catch {
+    return { ok: false, error: 'network' }
+  }
+}
+
+// La sesión ({ token, user }) se guarda cifrada con el cifrado del sistema operativo.
+const _sessionFile = () => path.join(app.getPath('userData'), 'session.bin')
+
+function _readSession() {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null
+    return JSON.parse(safeStorage.decryptString(fs.readFileSync(_sessionFile())))
+  } catch { return null }
+}
+
+function _writeSession(session) {
+  try {
+    if (!session) { fs.rmSync(_sessionFile(), { force: true }); return }
+    // Sin cifrado disponible no se guarda: el usuario inicia sesión cada vez.
+    if (safeStorage.isEncryptionAvailable())
+      fs.writeFileSync(_sessionFile(), safeStorage.encryptString(JSON.stringify(session)))
+  } catch (err) { console.error('[auth] writeSession', err) }
+}
+
+async function _authStart(route, email, password) {
+  const r = await _apiCall('POST', route, { email, password, deviceId: getOrCreateDeviceId() })
+  if (!r.ok) return r
+  _writeSession({ token: r.token, user: r.user })
+  return { ok: true, user: r.user }
+}
+
 // ─── Telemetry ────────────────────────────────────────────────────────────────
-// Replaced at build time by electron-vite define; fallback for dev mode
-const _GA_MEASUREMENT_ID = process.env.GA_MEASUREMENT_ID || 'G-L32W9KW4FJ'
-const _GA_API_SECRET      = process.env.GA_API_SECRET     || 'J9f5xbOcQ4eNCnyGPvvNT'
-const _GA_ENDPOINT        = 'https://www.google-analytics.com/mp/collect'
 const _sessionId          = Date.now().toString()
 let   _telDb              = null
 let   _appVersion         = ''
@@ -136,8 +175,7 @@ function _baseParams() {
     os:                   process.platform,
     os_version:           os.release(),
     locale:               Intl.DateTimeFormat().resolvedOptions().locale,
-    session_id:           _sessionId,
-    engagement_time_msec: '1'
+    session_id:           _sessionId
   }
 }
 
@@ -158,8 +196,7 @@ function telTrackInstallIfNeeded() {
 }
 
 async function telFlush() {
-  if (!_telDb || !_GA_MEASUREMENT_ID || !_GA_API_SECRET) return
-  if (telGetConsent() !== true) return
+  if (!_telDb || telGetConsent() !== true) return
   try {
     const rows = _telDb.prepare(
       'SELECT * FROM telemetry_queue WHERE sent = 0 ORDER BY id ASC LIMIT 20'
@@ -170,11 +207,12 @@ async function telFlush() {
       name:   r.event_name,
       params: (() => { try { return JSON.parse(r.params) } catch { return {} } })()
     }))
-    const res = await fetch(
-      `${_GA_ENDPOINT}?measurement_id=${_GA_MEASUREMENT_ID}&api_secret=${_GA_API_SECRET}`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: installId, events }) }
-    )
-    if (res.ok || res.status === 204) {
+    const res = await fetch(`${_API}/telemetry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: installId, events })
+    })
+    if (res.ok) {
       const ids = rows.map(r => r.id)
       _telDb.prepare(`UPDATE telemetry_queue SET sent = 1 WHERE id IN (${ids.map(() => '?').join(',')})`).run(...ids)
     }
@@ -192,7 +230,7 @@ function getOrCreateDeviceId() {
 
 // --- Database setup ---
 // appDb: shared per-device (telemetry only)
-// userDb: per Firebase user (all business data)
+// userDb: per user account (all business data)
 let db      = null  // alias for appDb, used by telemetry
 let userDb  = null
 
@@ -253,7 +291,37 @@ function initUserDb(uid) {
 
 // --- IPC Handlers ---
 function registerHandlers() {
-  ipcMain.handle('app:getDeviceId', () => getOrCreateDeviceId())
+  // Cuentas
+  ipcMain.handle('auth:register', (_e, email, password) => _authStart('/auth/register', email, password))
+  ipcMain.handle('auth:login',    (_e, email, password) => _authStart('/auth/login', email, password))
+
+  // Al abrir la app: valida la sesión guardada. Sin internet, deja entrar con la última sesión válida.
+  ipcMain.handle('auth:restore', async () => {
+    const s = _readSession()
+    if (!s?.token) return { ok: false }
+    const r = await _apiCall('GET', '/auth/me', null, s.token)
+    if (r.ok) { _writeSession({ token: s.token, user: r.user }); return { ok: true, user: r.user } }
+    if (r.error === 'network' || r.error.startsWith('http_5')) return { ok: true, user: s.user, offline: true }
+    _writeSession(null)
+    return { ok: false }
+  })
+
+  ipcMain.handle('auth:logout', async () => {
+    const s = _readSession()
+    _writeSession(null)
+    if (s?.token) await _apiCall('POST', '/auth/logout', null, s.token)
+    return { ok: true }
+  })
+
+  ipcMain.handle('auth:changePassword', (_e, currentPassword, newPassword) =>
+    _apiCall('POST', '/auth/password', { currentPassword, newPassword }, _readSession()?.token))
+
+  ipcMain.handle('auth:changeEmail', async (_e, password, newEmail) => {
+    const s = _readSession()
+    const r = await _apiCall('POST', '/auth/email', { password, newEmail }, s?.token)
+    if (r.ok) _writeSession({ token: s.token, user: r.user })
+    return r
+  })
 
   // Switch to per-user DB on login / clear on logout
   ipcMain.handle('db:switchUser', (_e, uid, userEmail) => {
@@ -576,13 +644,18 @@ function registerHandlers() {
   })
 }
 
+// --- Modo grabación de video (ventana vertical 9:16) ---
+// Pon en false para volver a la app normal
+const MODO_GRABACION = false
+
 // --- Window ---
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1200,
-    height: 700,
-    minWidth: 900,
-    minHeight: 600,
+    // Valores normales (restaurar cuando MODO_GRABACION = false):
+    // width: 1200, height: 700, minWidth: 900, minHeight: 600,
+    ...(MODO_GRABACION
+      ? { width: 608, height: 1080, minWidth: 608, minHeight: 600 }
+      : { width: 1200, height: 700, minWidth: 900, minHeight: 600 }),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -614,7 +687,7 @@ function setupUpdater() {
       type: 'info',
       title: 'Actualización lista',
       message: 'Hay una nueva versión de Your Business lista para instalar.',
-      detail: '¿Querés reiniciar ahora para actualizar?',
+      detail: '¿Quieres reiniciar ahora para actualizar?',
       buttons: ['Reiniciar ahora', 'Después'],
       defaultId: 0
     }).then(({ response }) => {

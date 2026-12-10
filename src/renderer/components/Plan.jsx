@@ -85,7 +85,7 @@ function PlanCard({ plan, current }) {
       </ul>
       {plan.id !== 'gratis' && !isActive && (
         <a
-          href={`https://wa.me/573000000000?text=Quiero activar el plan ${plan.name} de Your Business`}
+          href={`https://wa.me/573126270932?text=Quiero activar el plan ${plan.name} de Your Business`}
           target="_blank"
           rel="noreferrer"
           onClick={() => {
@@ -131,7 +131,7 @@ export default function Plan({ userEmail, onActivated }) {
           invalid_signature: 'Clave inválida o alterada.',
           email_mismatch:    'Esta clave pertenece a otro correo.',
           expired:           'Esta clave ya venció.',
-          db_error:          'Error al guardar la licencia. Intentá de nuevo.',
+          db_error:          'Error al guardar la licencia. Intenta de nuevo.',
         }
         setToast({ msg: msgs[result.reason] || 'Clave inválida.', type: 'error' })
       }
@@ -167,7 +167,7 @@ export default function Plan({ userEmail, onActivated }) {
             <p className="text-2xl mb-2">★</p>
             <p className="font-bold text-yellow-800 dark:text-yellow-200 text-lg">Licencia Fundador</p>
             <p className="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
-              Tenés acceso completo Empresarial de por vida como creador de Your Business.
+              Tienes acceso completo Empresarial de por vida como creador de Your Business.
             </p>
           </div>
         )}
@@ -175,9 +175,9 @@ export default function Plan({ userEmail, onActivated }) {
         {/* License key activation */}
         {!isFounder && tier === 'gratis' && (
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">¿Ya tenés una clave de licencia?</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">¿Ya tienes una clave de licencia?</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-              Ingresá tu clave YB1- para activar tu plan Pro o Negocios.
+              Ingresa tu clave YB1- para activar tu plan Pro o Negocios.
             </p>
             <div className="flex gap-3">
               <input

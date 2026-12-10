@@ -1,6 +1,4 @@
 import React, { useState, useEffect } from 'react'
-import { auth } from '../firebase'
-import { updatePassword, updateEmail, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth'
 import Toast from './ui/Toast'
 import { useT, LANGUAGES } from '../LanguageContext'
 
@@ -24,6 +22,7 @@ function Field({ label, children }) {
 
 function InputRow({ label, type = 'text', value, onChange, placeholder }) {
   const [show, setShow] = useState(false)
+  const { t } = useT()
   const isPassword = type === 'password'
   return (
     <Field label={label}>
@@ -38,7 +37,7 @@ function InputRow({ label, type = 'text', value, onChange, placeholder }) {
         {isPassword && (
           <button type="button" onClick={() => setShow(v => !v)}
             className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs">
-            {show ? 'Ocultar' : 'Ver'}
+            {show ? t('common.hide') : t('common.show')}
           </button>
         )}
       </div>
@@ -108,7 +107,7 @@ function ApiKeyField({ showToast }) {
   )
 }
 
-export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleDark }) {
+export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleDark, userEmail, onEmailChange }) {
   const { t, lang, changeLang } = useT()
   const [toast, setToast] = useState(null)
 
@@ -144,38 +143,39 @@ export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleD
   }
 
   async function handleChangePassword() {
-    if (!currentPass || !newPass || !confirmPass) return showToast('Completá todos los campos', 'error')
+    if (!currentPass || !newPass || !confirmPass) return showToast('Completa todos los campos', 'error')
     if (newPass !== confirmPass) return showToast('Las contraseñas nuevas no coinciden', 'error')
-    if (newPass.length < 6) return showToast('La contraseña debe tener mínimo 6 caracteres', 'error')
+    if (newPass.length < 8) return showToast('La contraseña debe tener mínimo 8 caracteres', 'error')
     setSavingPass(true)
     try {
-      const cred = EmailAuthProvider.credential(auth.currentUser.email, currentPass)
-      await reauthenticateWithCredential(auth.currentUser, cred)
-      await updatePassword(auth.currentUser, newPass)
-      setCurrentPass(''); setNewPass(''); setConfirmPass('')
-      showToast('Contraseña actualizada')
-    } catch (err) {
-      if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')
-        showToast('La contraseña actual es incorrecta', 'error')
+      const r = await window.api.auth.changePassword(currentPass, newPass)
+      if (r.ok) {
+        setCurrentPass(''); setNewPass(''); setConfirmPass('')
+        showToast('Contraseña actualizada')
+      } else if (r.error === 'invalid_credentials') showToast('La contraseña actual es incorrecta', 'error')
+      else if (r.error === 'network') showToast('Sin conexión a internet', 'error')
       else showToast('Error al cambiar la contraseña', 'error')
+    } catch {
+      showToast('Error al cambiar la contraseña', 'error')
     } finally { setSavingPass(false) }
   }
 
   async function handleChangeEmail() {
-    if (!newEmail || !emailPass) return showToast('Completá todos los campos', 'error')
+    if (!newEmail || !emailPass) return showToast('Completa todos los campos', 'error')
     setSavingEmail(true)
     try {
-      const cred = EmailAuthProvider.credential(auth.currentUser.email, emailPass)
-      await reauthenticateWithCredential(auth.currentUser, cred)
-      await updateEmail(auth.currentUser, newEmail.trim())
-      setNewEmail(''); setEmailPass('')
-      showToast('Correo actualizado')
-    } catch (err) {
-      if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')
-        showToast('La contraseña es incorrecta', 'error')
-      else if (err.code === 'auth/email-already-in-use')
-        showToast('Ese correo ya está en uso', 'error')
+      const r = await window.api.auth.changeEmail(emailPass, newEmail.trim())
+      if (r.ok) {
+        setNewEmail(''); setEmailPass('')
+        onEmailChange?.(r.user)
+        showToast('Correo actualizado')
+      } else if (r.error === 'invalid_credentials') showToast('La contraseña es incorrecta', 'error')
+      else if (r.error === 'email_in_use') showToast('Ese correo ya está en uso', 'error')
+      else if (r.error === 'invalid_email') showToast('El correo ingresado no es válido', 'error')
+      else if (r.error === 'network') showToast('Sin conexión a internet', 'error')
       else showToast('Error al cambiar el correo', 'error')
+    } catch {
+      showToast('Error al cambiar el correo', 'error')
     } finally { setSavingEmail(false) }
   }
 
@@ -282,7 +282,7 @@ export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleD
         {/* Cuenta - Email */}
         <Section title={t('settings.changeEmail')}>
           <Field label={t('settings.currentEmail')}>
-            <span className="text-sm text-gray-500 dark:text-gray-400">{auth.currentUser?.email}</span>
+            <span className="text-sm text-gray-500 dark:text-gray-400">{userEmail}</span>
           </Field>
           <InputRow label={t('settings.newEmail')}      type="email"    value={newEmail}  onChange={setNewEmail}  placeholder="nuevo@correo.com" />
           <InputRow label={t('settings.currentPass')}   type="password" value={emailPass} onChange={setEmailPass} placeholder={t('settings.currentPass')} />
@@ -299,7 +299,7 @@ export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleD
             <ApiKeyField showToast={showToast} />
           </Field>
           <p className="text-xs text-gray-400 mt-2">
-            Gratis en <strong>aistudio.google.com</strong> → Get API key → Create API key → elegí <strong>"Default Gemini Project"</strong>
+            Gratis en <strong>aistudio.google.com</strong> → Get API key → Create API key → elige <strong>"Default Gemini Project"</strong>
           </p>
         </Section>
 
