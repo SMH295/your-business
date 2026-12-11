@@ -33,6 +33,17 @@ await step("correo repetido", async () => {
 	const r = await call("POST", "/auth/register", { email, password: "otra-clave-1", deviceId: device });
 	assert.deepEqual([r.status, r.data.error], [409, "email_in_use"]);
 });
+const gmail = `prueba${Date.now()}@gmail.com`;
+await step("variantes de Gmail cuentan como el mismo correo", async () => {
+	assert.equal((await call("POST", "/auth/register", { email: gmail, password: "clave-segura-1", deviceId: device })).status, 201);
+	const [user, domain] = gmail.split("@");
+	for (const variant of [`${user.slice(0, 3)}.${user.slice(3)}@${domain}`, `${user}+tienda@${domain}`, `${user}@googlemail.com`]) {
+		const r = await call("POST", "/auth/register", { email: variant, password: "clave-segura-1", deviceId: device });
+		assert.deepEqual([r.status, r.data.error], [409, "email_in_use"], variant);
+	}
+	const login = await call("POST", "/auth/login", { email: `${user.slice(0, 3)}.${user.slice(3)}@${domain}`, password: "clave-segura-1", deviceId: device });
+	assert.equal(login.status, 200);
+});
 await step("contraseña corta", async () => {
 	const r = await call("POST", "/auth/register", { email: "x" + email, password: "123", deviceId: device });
 	assert.deepEqual([r.status, r.data.error], [400, "weak_password"]);

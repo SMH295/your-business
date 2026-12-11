@@ -31,6 +31,18 @@ const cleanEmail = (v: unknown) => {
 	if (!EMAIL_RE.test(e)) throw new HttpError(400, "invalid_email");
 	return e;
 };
+// Misma clave para todas las variantes que llegan al mismo buzón:
+// "+alias" en cualquier proveedor; puntos y googlemail.com en Gmail.
+const emailKey = (email: string) => {
+	const at = email.lastIndexOf("@");
+	let local = email.slice(0, at).split("+")[0];
+	let domain = email.slice(at + 1);
+	if (domain === "gmail.com" || domain === "googlemail.com") {
+		local = local.replaceAll(".", "");
+		domain = "gmail.com";
+	}
+	return `${local}@${domain}`;
+};
 const checkPassword = (v: unknown) => {
 	const p = str(v, 200);
 	if (p.length < 8) throw new HttpError(400, "weak_password");
@@ -70,8 +82,8 @@ async function register(req: Request): Promise<Response> {
 	const id = newUserId();
 	try {
 		await env.DB.prepare(
-			"INSERT INTO users (id, email, password_hash, device_id, created_at) VALUES (?, ?, ?, ?, ?)",
-		).bind(id, email, await hashPassword(password), deviceId, Date.now()).run();
+			"INSERT INTO users (id, email, email_key, password_hash, device_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+		).bind(id, email, emailKey(email), await hashPassword(password), deviceId, Date.now()).run();
 	} catch (e) {
 		if (String(e).includes("UNIQUE")) throw new HttpError(409, "email_in_use");
 		throw e;
@@ -84,7 +96,7 @@ async function login(req: Request): Promise<Response> {
 	const email = cleanEmail(b.email);
 	const password = str(b.password, 200);
 	const deviceId = requireDevice(b.deviceId);
-	const user: User | null = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first<User>();
+	const user: User | null = await env.DB.prepare("SELECT * FROM users WHERE email_key = ?").bind(emailKey(email)).first<User>();
 	const now = Date.now();
 
 	if (user && user.locked_until > now) throw new HttpError(429, "too_many_attempts");
@@ -121,7 +133,7 @@ async function changeEmail(req: Request): Promise<Response> {
 	if (!(await verifyPassword(str(b.password), user.password_hash))) throw new HttpError(401, "invalid_credentials");
 	const email = cleanEmail(b.newEmail);
 	try {
-		await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(email, user.id).run();
+		await env.DB.prepare("UPDATE users SET email = ?, email_key = ? WHERE id = ?").bind(email, emailKey(email), user.id).run();
 	} catch (e) {
 		if (String(e).includes("UNIQUE")) throw new HttpError(409, "email_in_use");
 		throw e;
