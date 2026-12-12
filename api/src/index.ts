@@ -157,7 +157,7 @@ const resetEmailHtml = (code: string) => `<!doctype html>
 </td></tr>
 <tr><td style="padding:28px 32px 0;font-size:15px;line-height:1.6">
 <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#111827">Recupera tu contraseña</h1>
-<p style="margin:0">Recibimos una solicitud para cambiar la contraseña de tu cuenta. Escribe este código en la app:</p>
+<p style="margin:0">Recibimos una solicitud para cambiar la contraseña de tu cuenta de <strong>Your Business</strong>. Escribe este código en la app:</p>
 </td></tr>
 <tr><td style="padding:24px 32px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#ecfdf5" style="padding:20px;border:1px solid #a7f3d0;border-radius:12px">
@@ -169,7 +169,7 @@ const resetEmailHtml = (code: string) => `<!doctype html>
 <p style="margin:0 0 8px"><strong>¿No lo pediste?</strong> Ignora este correo: tu contraseña no cambia.</p>
 <p style="margin:0">No compartas este código con nadie. Nunca te lo pediremos por teléfono ni por WhatsApp.</p>
 </td></tr></table>
-<p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#6b7280">Your Business · Punto de venta para tu negocio<br><a href="https://yourbusinesspos.com" style="color:#047857">yourbusinesspos.com</a><br>Este es un correo automático, no respondas a este mensaje.</p>
+<p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#6b7280">Your Business · Punto de venta para tu negocio<br><a href="https://yourbusinesspos.com" style="color:#047857">yourbusinesspos.com</a><br>Correo automático enviado por la app Your Business. No respondas a este mensaje.</p>
 </td></tr></table></body></html>`;
 
 async function sendResetEmail(to: string, code: string): Promise<boolean> {
@@ -179,7 +179,7 @@ async function sendResetEmail(to: string, code: string): Promise<boolean> {
 		body: JSON.stringify({
 			from: "Your Business <no-responder@yourbusinesspos.com>",
 			to: [to],
-			subject: `Tu código para recuperar la contraseña: ${code}`,
+			subject: `${code} es tu código de Your Business`,
 			text: `Tu código de Your Business es ${code}.\n\nEscríbelo en la app para crear una contraseña nueva. Vence en 15 minutos.\n\nSi no lo pediste, ignora este correo: tu contraseña no cambia.`,
 			html: resetEmailHtml(code),
 		}),
