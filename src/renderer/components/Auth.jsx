@@ -8,6 +8,8 @@ const ERROR_MSGS = {
   device_mismatch:     'Esta cuenta ya está activa en otro dispositivo.',
   too_many_attempts:   'Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.',
   network:             'Sin conexión a internet. Revisa tu red.',
+  invalid_code:        'El código no es correcto o ya venció. Pide uno nuevo.',
+  email_failed:        'No pudimos enviar el correo. Inténtalo en un momento.',
 }
 
 function EyeIcon({ open }) {
@@ -28,20 +30,34 @@ function EyeIcon({ open }) {
 }
 
 export default function Auth({ onAuth }) {
-  const [mode,     setMode]     = useState('login') // 'login' | 'register'
+  const [mode,     setMode]     = useState('login') // 'login' | 'register' | 'forgot' | 'reset'
+  const [code,     setCode]     = useState('')
+  const [notice,   setNotice]   = useState('')
   const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [error,    setError]    = useState('')
   const [loading,  setLoading]  = useState(false)
 
-  function switchMode(m) { setMode(m); setError('') }
+  function switchMode(m) { setMode(m); setError(''); setNotice(''); setCode(''); setPassword('') }
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
+      if (mode === 'forgot') {
+        const r = await window.api.auth.resetRequest(email.trim())
+        if (r.ok) { switchMode('reset'); setNotice('Si el correo tiene cuenta, te enviamos un código de 6 dígitos. Revisa también la carpeta de spam.') }
+        else setError(ERROR_MSGS[r.error] || 'Ocurrió un error. Inténtalo de nuevo.')
+        return
+      }
+      if (mode === 'reset') {
+        const r = await window.api.auth.resetConfirm(email.trim(), code.trim(), password)
+        if (r.ok) { switchMode('login'); setNotice('Listo. Ya puedes iniciar sesión con tu contraseña nueva.') }
+        else setError(ERROR_MSGS[r.error] || 'Ocurrió un error. Inténtalo de nuevo.')
+        return
+      }
       const fn = mode === 'register' ? window.api.auth.register : window.api.auth.login
       const r = await fn(email.trim(), password)
       if (r.ok) onAuth(r.user)
@@ -64,7 +80,7 @@ export default function Auth({ onAuth }) {
           </div>
           <h1 className="text-xl font-bold text-gray-900">Your Business</h1>
           <p className="text-sm text-gray-400 mt-0.5">
-            {mode === 'login' ? 'Inicia sesión en tu cuenta' : 'Crea tu cuenta gratis'}
+            {{ login: 'Inicia sesión en tu cuenta', register: 'Crea tu cuenta gratis', forgot: 'Recupera tu contraseña', reset: 'Crea una contraseña nueva' }[mode]}
           </p>
         </div>
 
@@ -81,14 +97,33 @@ export default function Auth({ onAuth }) {
               placeholder="tucorreo@ejemplo.com"
               required
               autoFocus
+              readOnly={mode === 'reset'}
               className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
             />
           </div>
 
+          {mode === 'reset' && (
+            <div>
+              <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
+                Código del correo
+              </label>
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="123456"
+                required
+                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+              />
+            </div>
+          )}
+
           {/* Password */}
-          <div>
+          {mode !== 'forgot' && <div>
             <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
-              Contraseña
+              {mode === 'reset' ? 'Contraseña nueva' : 'Contraseña'}
             </label>
             <div className="relative">
               <input
@@ -109,7 +144,19 @@ export default function Auth({ onAuth }) {
                 <EyeIcon open={showPass} />
               </button>
             </div>
-          </div>
+            {mode === 'login' && (
+              <button type="button" onClick={() => switchMode('forgot')}
+                className="mt-1.5 text-xs text-primary hover:underline">
+                ¿Olvidaste tu contraseña?
+              </button>
+            )}
+          </div>}
+
+          {notice && (
+            <p className="text-xs text-green-700 bg-green-50 border border-green-200 rounded-md px-3 py-2">
+              {notice}
+            </p>
+          )}
 
           {error && (
             <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">
@@ -122,12 +169,18 @@ export default function Auth({ onAuth }) {
             disabled={loading}
             className="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-2.5 rounded-md text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {loading ? 'Cargando...' : mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+            {loading ? 'Cargando...' : { login: 'Iniciar sesión', register: 'Crear cuenta', forgot: 'Enviar código', reset: 'Cambiar contraseña' }[mode]}
           </button>
         </form>
 
         {/* Switch between login / register */}
-        <p className="text-center text-xs text-gray-400 mt-5">
+        {(mode === 'forgot' || mode === 'reset') ? (
+          <p className="text-center text-xs text-gray-400 mt-5">
+            <button onClick={() => switchMode('login')} className="text-primary font-semibold hover:underline">
+              Volver a iniciar sesión
+            </button>
+          </p>
+        ) : <p className="text-center text-xs text-gray-400 mt-5">
           {mode === 'login' ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}{' '}
           <button
             onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
@@ -135,7 +188,7 @@ export default function Auth({ onAuth }) {
           >
             {mode === 'login' ? 'Regístrate' : 'Inicia sesión'}
           </button>
-        </p>
+        </p>}
       </div>
     </div>
   )

@@ -32,3 +32,15 @@ export const DUMMY_HASH = `pbkdf2$${ITERATIONS}$${"00".repeat(16)}$${"00".repeat
 export const newToken = () => toHex(crypto.getRandomValues(new Uint8Array(32)));
 export const sha256 = async (text: string) => toHex(await crypto.subtle.digest("SHA-256", enc.encode(text)));
 export const newUserId = () => toHex(crypto.getRandomValues(new Uint8Array(14)));
+
+/** Código de 6 dígitos sin sesgo (descarta valores fuera del rango múltiplo de 1.000.000). */
+export function newResetCode(): string {
+	const buf = new Uint32Array(1);
+	do crypto.getRandomValues(buf); while (buf[0] >= 4_294_000_000);
+	return String(buf[0] % 1_000_000).padStart(6, "0");
+}
+
+export const sameText = (a: string, b: string) => {
+	const x = enc.encode(a), y = enc.encode(b);
+	return x.length === y.length && crypto.subtle.timingSafeEqual(x, y);
+};

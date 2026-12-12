@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('api', {
     logout:         ()                      => ipcRenderer.invoke('auth:logout'),
     changePassword: (current, next)         => ipcRenderer.invoke('auth:changePassword', current, next),
     changeEmail:    (password, newEmail)    => ipcRenderer.invoke('auth:changeEmail', password, newEmail),
+    resetRequest:   (email)                 => ipcRenderer.invoke('auth:resetRequest', email),
+    resetConfirm:   (email, code, next)     => ipcRenderer.invoke('auth:resetConfirm', email, code, next),
   },
   negocio: {
     get: () => ipcRenderer.invoke('negocio:get'),

@@ -86,6 +86,33 @@ await step("bloqueo tras 5 intentos fallidos", async () => {
 	const r = await call("POST", "/auth/login", { email: email2, password: "nueva-clave-2", deviceId: device });
 	assert.deepEqual([r.status, r.data.error], [429, "too_many_attempts"]);
 });
+await step("recuperar contraseña con código", async () => {
+	const unknown = await call("POST", "/auth/reset/request", { email: "nadie-" + email });
+	assert.deepEqual([unknown.status, unknown.data.testCode], [200, undefined]); // no revela si existe
+	const r = await call("POST", "/auth/reset/request", { email: email2 });
+	assert.equal(r.status, 200);
+	if (!r.data.testCode) return console.log("   (sin código de prueba: se envió correo real, se omite el resto)");
+	const again = await call("POST", "/auth/reset/request", { email: email2 });
+	assert.equal(again.data.testCode, undefined); // no reenvía antes de 1 minuto
+	const wrong = String((Number(r.data.testCode) + 1) % 1_000_000).padStart(6, "0");
+	assert.deepEqual((await call("POST", "/auth/reset/confirm", { email: email2, code: wrong, newPassword: "recuperada-3" })).data.error, "invalid_code");
+	assert.equal((await call("POST", "/auth/reset/confirm", { email: email2, code: r.data.testCode, newPassword: "recuperada-3" })).status, 200);
+	assert.equal((await call("GET", "/auth/me", null, token)).status, 401); // cerró las sesiones viejas
+	assert.equal((await call("POST", "/auth/reset/confirm", { email: email2, code: r.data.testCode, newPassword: "otra-4444" })).status, 400); // un solo uso
+	const login = await call("POST", "/auth/login", { email: email2, password: "recuperada-3", deviceId: device }); // y desbloquea la cuenta
+	assert.equal(login.status, 200);
+	token = login.data.token;
+});
+await step("el código se bloquea tras 5 intentos, aunque lleguen a la vez", async () => {
+	const mail = `limite${Date.now()}@example.com`;
+	await call("POST", "/auth/register", { email: mail, password: "clave-segura-1", deviceId: device });
+	const { testCode } = (await call("POST", "/auth/reset/request", { email: mail })).data;
+	if (!testCode) return;
+	const confirm = (code) => call("POST", "/auth/reset/confirm", { email: mail, code, newPassword: "recuperada-3" });
+	const wrong = String((Number(testCode) + 1) % 1_000_000).padStart(6, "0");
+	await Promise.all(Array.from({ length: 5 }, () => confirm(wrong)));
+	assert.equal((await confirm(testCode)).status, 400);
+});
 await step("cerrar sesión", async () => {
 	assert.equal((await call("POST", "/auth/logout", null, token)).status, 200);
 	assert.equal((await call("GET", "/auth/me", null, token)).status, 401);

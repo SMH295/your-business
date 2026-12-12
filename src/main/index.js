@@ -313,6 +313,10 @@ function registerHandlers() {
     return { ok: true }
   })
 
+  ipcMain.handle('auth:resetRequest', (_e, email) => _apiCall('POST', '/auth/reset/request', { email }))
+  ipcMain.handle('auth:resetConfirm', (_e, email, code, newPassword) =>
+    _apiCall('POST', '/auth/reset/confirm', { email, code, newPassword }))
+
   ipcMain.handle('auth:changePassword', (_e, currentPassword, newPassword) =>
     _apiCall('POST', '/auth/password', { currentPassword, newPassword }, _readSession()?.token))
 
