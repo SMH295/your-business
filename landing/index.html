@@ -4,7 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Your Business — Sistema POS para tu negocio</title>
+  <meta name="description" content="Sistema POS para Windows: registra ventas, gestiona productos y pedidos, y analiza tus resultados con IA. Plan gratis para siempre.">
   <link rel="icon" type="image/png" href="logo-icon.png">
+  <link rel="canonical" href="https://yourbusinesspos.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yourbusinesspos.com/">
+  <meta property="og:site_name" content="Your Business">
+  <meta property="og:title" content="Your Business — Sistema POS para tu negocio">
+  <meta property="og:description" content="Registra ventas, gestiona productos y pedidos, y analiza tus resultados con IA. Plan gratis para siempre.">
+  <meta property="og:image" content="https://yourbusinesspos.com/logo-full.png">
+  <meta property="og:locale" content="es_CO">
+  <meta name="twitter:card" content="summary">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -27,6 +37,7 @@
     .nav-links a:hover { color:var(--g600); }
     .btn-nav { background:var(--g600)!important; color:#fff!important; padding:8px 18px; border-radius:8px; }
     .btn-nav:hover { background:var(--g700)!important; }
+    .nav-toggle { display:none; background:none; border:1px solid var(--gr200); border-radius:8px; width:40px; height:40px; font-size:20px; line-height:1; color:var(--gr700); cursor:pointer; }
 
     /* HERO */
     .hero { background:linear-gradient(150deg,var(--g50) 0%,#fff 55%); padding:72px 24px 60px; }
@@ -300,7 +311,13 @@
     footer strong { color:rgba(255,255,255,.75); }
 
     @media(max-width:960px) { .hero-inner { grid-template-columns:1fr; } .demo-wrapper { display:none!important; } .hero { text-align:center; } .hero-actions { justify-content:center; } }
-    @media(max-width:640px) { .nav-links { display:none; } }
+    @media(max-width:640px) {
+      .nav-toggle { display:block; }
+      .nav-links { display:none; position:absolute; top:60px; left:0; right:0; flex-direction:column; align-items:stretch; gap:0; padding:8px 24px 16px; background:#fff; border-bottom:1px solid var(--gr200); box-shadow:0 8px 20px rgba(0,0,0,.06); }
+      .nav-links.open { display:flex; }
+      .nav-links li a { display:block; padding:12px 0; font-size:16px; }
+      .nav-links li a.btn-nav { margin-top:8px; text-align:center; padding:12px 18px; }
+    }
   </style>
 </head>
 <body>
@@ -311,7 +328,8 @@
       <img src="logo-icon.png" alt="Your Business">
       <span>Your Business</span>
     </a>
-    <ul class="nav-links">
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="navLinks" onclick="toggleNav()">☰</button>
+    <ul class="nav-links" id="navLinks">
       <li><a href="#demo">Demo</a></li>
       <li><a href="#features">Funciones</a></li>
       <li><a href="#how">Cómo funciona</a></li>
@@ -326,7 +344,7 @@
     <div>
       <div class="hero-badge">⚡ v1.2.6 — Multi-idioma + Calendario + IA</div>
       <h1>El sistema POS que<br><span>tu negocio necesitaba</span></h1>
-      <p class="hero-desc">Registra ventas, gestiona productos, controla pedidos y analiza tus resultados con inteligencia artificial. Simple, rápido y completamente gratis.</p>
+      <p class="hero-desc">Registra ventas, gestiona productos, controla pedidos y analiza tus resultados con inteligencia artificial. Simple, rápido y con un plan gratis para siempre.</p>
       <div class="hero-actions">
         <a href="#download" class="btn btn-primary">⬇ Descargar gratis</a>
         <a href="#features" class="btn btn-secondary">Ver funciones</a>
@@ -555,7 +573,7 @@
   <div class="feat-grid">
     <div class="feat"><div class="feat-icon">🛒</div><div class="feat-title">Ventas rápidas</div><p class="feat-desc">Selecciona productos con un click, ajusta cantidades y confirma la venta en segundos. Buscador integrado para encontrar cualquier producto al instante.</p></div>
     <div class="feat"><div class="feat-icon">📦</div><div class="feat-title">Gestión de productos</div><p class="feat-desc">Agrega, edita y elimina productos fácilmente. Soporte de precios en formato local sin errores de redondeo.</p></div>
-    <div class="feat"><div class="feat-icon">📌</div><div class="feat-title">Tablero de pedidos</div><p class="feat-desc">Cada venta genera un papelito en el tablero. Marcalos como listos cuando estén hechos. Ideal para cocinas, bares y locales con pedidos simultáneos.</p></div>
+    <div class="feat"><div class="feat-icon">📌</div><div class="feat-title">Tablero de pedidos</div><p class="feat-desc">Cada venta genera un papelito en el tablero. Márcalos como listos cuando estén hechos. Ideal para cocinas, bares y locales con pedidos simultáneos.</p></div>
     <div class="feat"><div class="feat-icon">📋</div><div class="feat-title">Historial de ventas</div><p class="feat-desc">Revisa todas las ventas del día con su detalle completo. Exporta a CSV con un click para análisis externos.</p></div>
     <div class="feat new"><div class="feat-icon">📅</div><div class="feat-title">Calendario <span class="badge">NUEVO</span></div><p class="feat-desc">Navega cualquier día del año y mira sus ventas, listado de órdenes, notas propias y análisis IA específico para ese día.</p></div>
     <div class="feat new"><div class="feat-icon">✨</div><div class="feat-title">Análisis IA <span class="badge">NUEVO</span></div><p class="feat-desc">Gráficas de ventas por hora y por día, ranking de productos y un asistente IA con contexto de tu negocio para darte recomendaciones personalizadas.</p></div>
@@ -700,7 +718,7 @@
   <div class="reqs">
     <div class="req"><div class="req-dot"></div>Windows 10 / 11</div>
     <div class="req"><div class="req-dot"></div>64-bit</div>
-    <div class="req"><div class="req-dot"></div>~85 MB</div>
+    <div class="req"><div class="req-dot"></div>~80 MB</div>
     <div class="req"><div class="req-dot"></div>Sin internet requerido</div>
   </div>
 </section>
@@ -711,6 +729,16 @@
 </footer>
 
 <script>
+function toggleNav(force) {
+  const links = document.getElementById('navLinks')
+  const btn = document.getElementById('navToggle')
+  const open = typeof force === 'boolean' ? force : !links.classList.contains('open')
+  links.classList.toggle('open', open)
+  btn.setAttribute('aria-expanded', String(open))
+  btn.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú')
+  btn.textContent = open ? '✕' : '☰'
+}
+document.querySelectorAll('#navLinks a').forEach(a => a.addEventListener('click', () => toggleNav(false)))
 const PRODUCTS = [
   {id:1,name:'Hamburguesa clásica',price:3500},
   {id:2,name:'Papas fritas',price:1800},
