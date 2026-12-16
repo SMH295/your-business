@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import Button from './ui/Button'
 import EmptyState from './ui/EmptyState'
+import { parseDbTime } from '../dates'
 
 const ROTATIONS = ['-2deg', '1.5deg', '-0.8deg', '2.3deg', '-1.6deg', '1.2deg', '-2.4deg', '0.6deg']
 
@@ -10,7 +11,7 @@ function fmt(n) {
 
 function formatTime(str) {
   if (!str) return ''
-  return new Date(str).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
+  return parseDbTime(str).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
 }
 
 function Thumbtack() {

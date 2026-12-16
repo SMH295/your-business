@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useEntitlements } from '../EntitlementsContext'
 import UpgradeNotice from './ui/UpgradeNotice'
+import { localDateStr } from '../dates'
 
 function fmt(n) { return Number(n).toLocaleString('es-CO') }
 
@@ -335,7 +336,7 @@ export default function AIAnalysis({ negocio, onGoToPlan }) {
     const arr = []
     for (let i = 6; i >= 0; i--) {
       const d = new Date(); d.setDate(d.getDate() - i)
-      const key = d.toISOString().slice(0, 10)
+      const key = localDateStr(d)
       const found = stats?.ventasPorDia?.find(v => v.dia === key)
       arr.push({ dia: d.toLocaleDateString('es-CO', { weekday: 'short' }), total: found?.total || 0, count: found?.count || 0 })
     }

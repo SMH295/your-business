@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react'
 import Modal from './ui/Modal'
 import EmptyState from './ui/EmptyState'
 import ConfirmDialog from './ui/ConfirmDialog'
+import { parseDbTime } from '../dates'
 
 function fmt(n) {
   return Number(n).toLocaleString('es-CO')
 }
 
 function formatTime(datetimeStr) {
-  return new Date(datetimeStr).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
+  return parseDbTime(datetimeStr).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
 }
 
 function formatDate() {

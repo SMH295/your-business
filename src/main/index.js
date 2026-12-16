@@ -404,7 +404,7 @@ function registerHandlers() {
   ipcMain.handle('ventas:getToday', () => {
     try {
       return userDb
-        .prepare("SELECT * FROM ventas WHERE DATE(fecha_hora) = DATE('now') ORDER BY numero_orden ASC")
+        .prepare("SELECT * FROM ventas WHERE DATE(fecha_hora,'localtime') = DATE('now','localtime') ORDER BY numero_orden ASC")
         .all()
     } catch (err) { console.error('ventas:getToday', err); throw err }
   })
@@ -412,7 +412,7 @@ function registerHandlers() {
   ipcMain.handle('ventas:getNextOrder', () => {
     try {
       return userDb
-        .prepare("SELECT COUNT(*) + 1 as next FROM ventas WHERE DATE(fecha_hora) = DATE('now')")
+        .prepare("SELECT COUNT(*) + 1 as next FROM ventas WHERE DATE(fecha_hora,'localtime') = DATE('now','localtime')")
         .get().next
     } catch (err) { console.error('ventas:getNextOrder', err); throw err }
   })
@@ -534,7 +534,7 @@ function registerHandlers() {
         SELECT DATE(fecha_hora,'localtime') as dia,
                COUNT(*) as count, COALESCE(SUM(total),0) as total
         FROM ventas
-        WHERE fecha_hora >= datetime('now','localtime','-6 days')
+        WHERE DATE(fecha_hora,'localtime') >= DATE('now','localtime','-6 days')
         GROUP BY dia ORDER BY dia
       `).all()
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import Toast from './ui/Toast'
 import UpgradeNotice from './ui/UpgradeNotice'
 import { useEntitlements } from '../EntitlementsContext'
+import { parseDbTime, localDateStr } from '../dates'
 import { useT, LANGUAGES } from '../LanguageContext'
 
 function Section({ title, children }) {
@@ -191,12 +192,12 @@ export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleD
       ventas.forEach(v => {
         const items = v.detalle ? JSON.parse(v.detalle) : []
         if (items.length === 0) {
-          rows.push([v.numero_orden, v.fecha_hora, '', '', '', v.total])
+          rows.push([v.numero_orden, parseDbTime(v.fecha_hora).toLocaleString('es-CO'), '', '', '', v.total])
         } else {
           items.forEach((item, i) => {
             rows.push([
               i === 0 ? v.numero_orden : '',
-              i === 0 ? v.fecha_hora : '',
+              i === 0 ? parseDbTime(v.fecha_hora).toLocaleString('es-CO') : '',
               item.nombre, item.cantidad, item.subtotal,
               i === 0 ? v.total : ''
             ])
@@ -208,7 +209,7 @@ export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleD
       const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' })
       const url  = URL.createObjectURL(blob)
       const a    = document.createElement('a')
-      const date = new Date().toISOString().slice(0, 10)
+      const date = localDateStr()
       a.href = url; a.download = `ventas-${date}.csv`
       a.click(); URL.revokeObjectURL(url)
       showToast(`${ventas.length} ventas exportadas`)

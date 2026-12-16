@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useEntitlements } from '../EntitlementsContext'
 import UpgradeNotice from './ui/UpgradeNotice'
+import { localDateStr } from '../dates'
 
 function fmt(n) { return Number(n).toLocaleString('es-CO') }
 
@@ -20,7 +21,7 @@ function formatFullDate(dateStr) {
 export default function Calendar({ negocio, onGoToPlan }) {
   const { can } = useEntitlements()
   const today    = new Date()
-  const todayStr = today.toISOString().slice(0, 10)
+  const todayStr = localDateStr(today)
 
   const [year,         setYear]         = useState(today.getFullYear())
   const [month,        setMonth]        = useState(today.getMonth())

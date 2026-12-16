@@ -5,7 +5,6 @@ const pad = (n) => String(n).padStart(2, '0')
 // SQLite CURRENT_TIMESTAMP format (UTC): "YYYY-MM-DD HH:MM:SS"
 const sqlUtc = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`
 const localDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const utcDay = (d) => sqlUtc(d).slice(0, 10)
 const parseUtc = (s) => new Date(s.replace(' ', 'T') + 'Z')
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -69,7 +68,7 @@ for (let back = 40; back >= 1; back--) {
   const times = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => new Date(start.getTime() + span * f))
   times.forEach((t, i) => addVenta(t, i + 1))
 }
-const today = () => ventas.filter((v) => v.fecha_hora.slice(0, 10) === utcDay(new Date())).sort((a, b) => a.numero_orden - b.numero_orden)
+const today = () => ventas.filter((v) => localDay(parseUtc(v.fecha_hora)) === localDay(new Date())).sort((a, b) => a.numero_orden - b.numero_orden)
 // Order board: today's last three sales, the first one already done.
 today().slice(-3).forEach((v, i) => {
   pedidos.push({ id: nextPedidoId++, numero_orden: v.numero_orden, total: v.total, detalle: v.detalle, nota: i === 1 ? 'Sin cebolla' : '', hecho: i === 0 ? 1 : 0, creado_en: v.fecha_hora })
