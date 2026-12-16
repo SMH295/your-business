@@ -171,6 +171,15 @@ export default function Auth({ onAuth }) {
           >
             {loading ? 'Cargando...' : { login: 'Iniciar sesión', register: 'Crear cuenta', forgot: 'Enviar código', reset: 'Cambiar contraseña' }[mode]}
           </button>
+
+          {mode === 'register' && (
+            <p className="text-center text-xs text-gray-400 leading-relaxed">
+              Al crear tu cuenta aceptas los{' '}
+              <a href="https://yourbusinesspos.com/terminos" target="_blank" rel="noreferrer" className="text-primary hover:underline">Términos de uso</a>
+              {' '}y la{' '}
+              <a href="https://yourbusinesspos.com/privacidad" target="_blank" rel="noreferrer" className="text-primary hover:underline">Política de privacidad</a>.
+            </p>
+          )}
         </form>
 
         {/* Switch between login / register */}
