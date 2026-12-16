@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useEntitlements } from '../EntitlementsContext'
+import UpgradeNotice from './ui/UpgradeNotice'
 
 function fmt(n) { return Number(n).toLocaleString('es-CO') }
 
@@ -312,7 +314,8 @@ Ayuda al dueño con análisis de ventas, estrategias, preguntas sobre sus produc
 }
 
 /* ══════════════ MAIN COMPONENT ══════════════ */
-export default function AIAnalysis({ negocio }) {
+export default function AIAnalysis({ negocio, onGoToPlan }) {
+  const { can } = useEntitlements()
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [stats, setStats]       = useState(null)
   const [loading, setLoading]   = useState(true)
@@ -454,7 +457,13 @@ export default function AIAnalysis({ negocio }) {
                   <span style={{ background:'linear-gradient(135deg,#14532d,#22c55e)', color:'#fff', fontSize:'10px', fontWeight:700, padding:'2px 8px', borderRadius:'999px' }}>BETA</span>
                   <span style={{ fontSize:'12px' }} className="text-gray-400">· Tiene contexto de tu negocio</span>
                 </div>
-                <AIChat negocio={negocio} stats={stats} />
+                {can('ai_analysis')
+                  ? <AIChat negocio={negocio} stats={stats} />
+                  : <UpgradeNotice
+                      feature="El chat con IA"
+                      description="Pregúntale a la IA cómo van tus ventas y recibe recomendaciones para tu negocio."
+                      onGoToPlan={onGoToPlan}
+                    />}
               </div>
             )}
           </>

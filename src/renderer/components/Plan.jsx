@@ -18,7 +18,7 @@ const PLANS = [
       'Tablero de pedidos',
       'Calendario de ventas',
     ],
-    locked: ['Exportar CSV', 'Análisis IA', 'Informes avanzados'],
+    locked: ['Exportar CSV', 'Chat y análisis con IA'],
   },
   {
     id: 'pro',
@@ -30,13 +30,12 @@ const PLANS = [
     features: [
       'Productos ilimitados',
       'Ventas ilimitadas',
-      'Historial completo',
       'Tablero de pedidos',
       'Calendario de ventas',
       'Exportar CSV',
-      'Análisis IA',
+      'Chat y análisis con IA',
     ],
-    locked: ['Informes avanzados'],
+    locked: [],
   },
   {
     id: 'negocios',
@@ -47,7 +46,6 @@ const PLANS = [
     badge: null,
     features: [
       'Todo lo de Pro',
-      'Informes avanzados',
       'Soporte prioritario',
     ],
     locked: [],

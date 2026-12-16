@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useEntitlements } from '../EntitlementsContext'
+import UpgradeNotice from './ui/UpgradeNotice'
 
 function fmt(n) { return Number(n).toLocaleString('es-CO') }
 
@@ -15,7 +17,8 @@ function formatFullDate(dateStr) {
   })
 }
 
-export default function Calendar({ negocio }) {
+export default function Calendar({ negocio, onGoToPlan }) {
+  const { can } = useEntitlements()
   const today    = new Date()
   const todayStr = today.toISOString().slice(0, 10)
 
@@ -312,7 +315,9 @@ Analiza brevemente este día: qué se vendió, si fue un buen día, y 1-2 recome
                       <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
                         ✨ Análisis IA del día
                       </h3>
-                      {apiKey ? (
+                      {!can('ai_analysis') ? (
+                        <UpgradeNotice compact onGoToPlan={onGoToPlan} />
+                      ) : apiKey ? (
                         <button
                           onClick={analyzeWithAI}
                           disabled={aiLoading || dayDetail.count === 0}
@@ -325,7 +330,7 @@ Analiza brevemente este día: qué se vendió, si fue un buen día, y 1-2 recome
                       )}
                     </div>
 
-                    {!apiKey && (
+                    {can('ai_analysis') && !apiKey && (
                       <p className="text-xs text-gray-400">
                         Configura tu API Key en <strong className="text-gray-500">Configuración → Análisis IA</strong> para analizar las ventas de cada día con IA.
                       </p>

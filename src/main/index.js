@@ -567,6 +567,8 @@ function registerHandlers() {
 
   // AI Chat via Google Gemini API (free tier) — auto-detects available model
   ipcMain.handle('ai:chat', async (_e, { messages, apiKey, businessContext }) => {
+    if (!['pro', 'negocios', 'empresarial'].includes(_getEnts().tier))
+      throw new Error('El Análisis IA está disponible en los planes Pro y Negocios.')
     const BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
     const CANDIDATES = [
       'gemini-2.0-flash-lite',

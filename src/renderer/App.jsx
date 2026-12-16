@@ -291,12 +291,13 @@ function AppInner() {
           {activeTab === 'products' && <Products onGoToPlan={() => setActiveTab('plan')} />}
           {activeTab === 'history'  && <History />}
           {activeTab === 'board'    && <Board />}
-          {activeTab === 'ai'       && <AIAnalysis negocio={negocio} />}
-          {activeTab === 'calendar' && <Calendar negocio={negocio} />}
+          {activeTab === 'ai'       && <AIAnalysis negocio={negocio} onGoToPlan={() => setActiveTab('plan')} />}
+          {activeTab === 'calendar' && <Calendar negocio={negocio} onGoToPlan={() => setActiveTab('plan')} />}
           {activeTab === 'settings' && (
             <Settings
               negocio={negocio}
               onNegocioUpdate={(n) => setNegocio(n)}
+              onGoToPlan={() => setActiveTab('plan')}
               userEmail={authUser?.email}
               onEmailChange={(user) => { setAuthUser(user); refreshEnts(user.email) }}
               darkMode={darkMode}

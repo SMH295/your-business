@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import Toast from './ui/Toast'
+import UpgradeNotice from './ui/UpgradeNotice'
+import { useEntitlements } from '../EntitlementsContext'
 import { useT, LANGUAGES } from '../LanguageContext'
 
 function Section({ title, children }) {
@@ -107,7 +109,8 @@ function ApiKeyField({ showToast }) {
   )
 }
 
-export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleDark, userEmail, onEmailChange }) {
+export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleDark, userEmail, onEmailChange, onGoToPlan }) {
+  const { can } = useEntitlements()
   const { t, lang, changeLang } = useT()
   const [toast, setToast] = useState(null)
 
@@ -313,9 +316,9 @@ export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleD
         {/* Exportar */}
         <Section title={t('settings.data')}>
           <Field label={t('settings.exportToday')}>
-            <button onClick={handleExportCSV} className={btnSecondary}>
-              {t('settings.downloadCsv')}
-            </button>
+            {can('export_csv')
+              ? <button onClick={handleExportCSV} className={btnSecondary}>{t('settings.downloadCsv')}</button>
+              : <UpgradeNotice compact onGoToPlan={onGoToPlan} />}
           </Field>
         </Section>
 

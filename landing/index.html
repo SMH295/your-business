@@ -3,1042 +3,625 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your Business — Sistema POS para tu negocio</title>
-  <meta name="description" content="Sistema POS para Windows: registra ventas, gestiona productos y pedidos, y analiza tus resultados con IA. Plan gratis para siempre.">
+  <title>Your Business — El punto de venta para tu negocio</title>
+  <meta name="description" content="Punto de venta para Windows: cobra en segundos, organiza tus pedidos y mira cómo va tu negocio. Funciona sin internet. Gratis hasta 40 productos.">
   <link rel="icon" type="image/png" href="logo-icon.png">
   <link rel="canonical" href="https://yourbusinesspos.com/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://yourbusinesspos.com/">
   <meta property="og:site_name" content="Your Business">
-  <meta property="og:title" content="Your Business — Sistema POS para tu negocio">
-  <meta property="og:description" content="Registra ventas, gestiona productos y pedidos, y analiza tus resultados con IA. Plan gratis para siempre.">
+  <meta property="og:title" content="Your Business — El punto de venta para tu negocio">
+  <meta property="og:description" content="Cobra en segundos, organiza tus pedidos y mira cómo va tu negocio. Funciona sin internet.">
   <meta property="og:image" content="https://yourbusinesspos.com/logo-full.jpg">
   <meta property="og:locale" content="es_CO">
+  <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --g50:#f0fdf4;--g100:#dcfce7;--g200:#bbf7d0;--g400:#4ade80;
-      --g500:#22c55e;--g600:#16a34a;--g700:#15803d;--g800:#166534;--g900:#14532d;
-      --gr50:#f9fafb;--gr100:#f3f4f6;--gr200:#e5e7eb;--gr300:#d1d5db;
-      --gr400:#9ca3af;--gr500:#6b7280;--gr600:#4b5563;--gr700:#374151;--gr800:#1f2937;--gr900:#111827;
+      --bg: #fbfbfd; --ink: #1d1d1f; --mute: #6e6e73; --line: #e5e5ea;
+      --g: #16a34a; --g-hi: #22c55e; --g-deep: #0b3d20; --g-soft: #e9f8ef;
+      --night: #050806;
+      --display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --text: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --ease: cubic-bezier(.2,.7,.1,1);
     }
-    html { scroll-behavior: smooth; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--gr600); background:#fff; line-height:1.6; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { font-family: var(--text); background: var(--bg); color: var(--ink); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-    /* NAV */
-    nav { position:sticky; top:0; z-index:100; background:rgba(255,255,255,.93); backdrop-filter:blur(12px); border-bottom:1px solid var(--gr200); }
-    .nav-inner { max-width:1100px; margin:0 auto; padding:0 24px; height:60px; display:flex; align-items:center; justify-content:space-between; }
-    .nav-logo { display:flex; align-items:center; gap:10px; text-decoration:none; }
-    .nav-logo img { height:32px; width:32px; border-radius:8px; }
-    .nav-logo span { font-weight:700; font-size:17px; color:var(--gr900); }
-    .nav-links { display:flex; align-items:center; gap:28px; list-style:none; }
-    .nav-links a { text-decoration:none; font-size:14px; font-weight:500; color:var(--gr500); transition:color .2s; }
-    .nav-links a:hover { color:var(--g600); }
-    .btn-nav { background:var(--g600)!important; color:#fff!important; padding:8px 18px; border-radius:8px; }
-    .btn-nav:hover { background:var(--g700)!important; }
-    .nav-toggle { display:none; background:none; border:1px solid var(--gr200); border-radius:8px; width:40px; height:40px; font-size:20px; line-height:1; color:var(--gr700); cursor:pointer; }
+    /* ---------- NAV ---------- */
+    .nav { position: fixed; inset: 0 0 auto; z-index: 50; height: 52px; background: rgba(251,251,253,.72); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(0,0,0,.06); transition: background .3s, color .3s; }
+    .nav.dark { background: rgba(5,8,6,.72); border-color: rgba(255,255,255,.08); color: #f5f5f7; }
+    .nav .wrap { height: 100%; display: flex; align-items: center; gap: 28px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: -.01em; margin-right: auto; }
+    .brand img { width: 24px; height: 24px; }
+    .nav-links { display: flex; gap: 26px; font-size: 13px; opacity: .8; }
+    .nav-links a:hover { color: var(--g); }
+    .lang { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.06); font-size: 12px; font-weight: 600; }
+    .nav.dark .lang { background: rgba(255,255,255,.12); }
+    .lang button { all: unset; cursor: pointer; padding: 4px 10px; border-radius: 999px; color: var(--mute); transition: background .25s, color .25s; }
+    .nav.dark .lang button { color: #a1a1a6; }
+    .lang button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .nav.dark .lang button[aria-pressed="true"] { background: #f5f5f7; color: var(--night); }
+    .lang button:focus-visible { outline: 2px solid var(--g); outline-offset: 2px; }
+    .nav-cta { font-size: 12px; font-weight: 600; background: var(--g); color: #fff; padding: 6px 14px; border-radius: 999px; transition: background .2s; }
+    .nav-cta:hover { background: var(--g-deep); }
 
-    /* HERO */
-    .hero { background:linear-gradient(150deg,var(--g50) 0%,#fff 55%); padding:72px 24px 60px; }
-    .hero-inner { max-width:1140px; margin:0 auto; display:grid; grid-template-columns:1fr 1.5fr; gap:56px; align-items:center; }
-    .hero-badge { display:inline-flex; align-items:center; gap:6px; background:var(--g100); color:var(--g800); font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:4px 14px; border-radius:999px; margin-bottom:20px; }
-    .hero h1 { font-size:clamp(1.9rem,3.5vw,2.9rem); font-weight:800; color:var(--gr900); line-height:1.13; margin-bottom:18px; }
-    .hero h1 span { color:var(--g600); }
-    .hero-desc { font-size:1.05rem; color:var(--gr600); margin-bottom:32px; line-height:1.75; }
-    .hero-actions { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
-    .btn { display:inline-flex; align-items:center; gap:8px; padding:13px 26px; border-radius:10px; font-size:15px; font-weight:600; text-decoration:none; transition:transform .15s,box-shadow .15s; cursor:pointer; border:none; }
-    .btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.12); }
-    .btn-primary { background:var(--g600); color:#fff; box-shadow:0 4px 14px rgba(22,163,74,.35); }
-    .btn-primary:hover { background:var(--g700); }
-    .btn-secondary { background:#fff; color:var(--gr700); border:1.5px solid var(--gr200); }
-    .hero-note { font-size:12px; color:var(--gr400); }
+    /* ---------- BUTTONS ---------- */
+    .btn { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; padding: 13px 26px; border-radius: 999px; transition: transform .2s var(--ease), background .2s, box-shadow .2s, border-color .2s, color .2s; }
+    .btn:active { transform: scale(.97); }
+    .btn-g { background: var(--g); color: #fff; box-shadow: 0 8px 24px -8px rgba(22,163,74,.6); }
+    .btn-g:hover { background: #128a3e; }
+    .btn-link { color: var(--g); padding-left: 6px; padding-right: 6px; }
+    .btn-link:hover { text-decoration: underline; }
+    .btn-link::after { content: "›"; font-size: 22px; line-height: 0; transform: translateY(1px); }
 
-    /* APP WINDOW */
-    .app-window { background:#fff; border:1.5px solid var(--gr200); border-radius:13px; box-shadow:0 28px 90px rgba(0,0,0,.13),0 8px 32px rgba(0,0,0,.06); overflow:hidden; }
-    .win-bar { background:var(--gr100); padding:10px 14px; display:flex; align-items:center; gap:7px; border-bottom:1px solid var(--gr200); flex-shrink:0; }
-    .win-dot { width:11px; height:11px; border-radius:50%; }
-    .win-title { flex:1; text-align:center; font-size:11px; color:var(--gr400); font-weight:500; }
-    .app-body { display:flex; height:470px; }
+    /* ---------- HERO ---------- */
+    .hero { padding: 132px 0 0; text-align: center; position: relative; }
+    .hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 900px; background: radial-gradient(60% 50% at 50% 30%, rgba(34,197,94,.13), transparent 70%); pointer-events: none; }
+    .eyebrow { display: inline-block; font-size: 14px; font-weight: 600; color: var(--g); margin-bottom: 14px; }
+    .hero h1 { font-family: var(--display); font-weight: 700; font-size: clamp(44px, 8.4vw, 104px); line-height: 1.02; letter-spacing: -.035em; }
+    .hero h1 .soft { background: linear-gradient(100deg, var(--g) 10%, #34d399 50%, var(--g-deep) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p.lead { font-size: clamp(19px, 2.2vw, 24px); color: var(--mute); max-width: 620px; margin: 22px auto 0; letter-spacing: -.01em; }
+    .hero .actions { display: flex; gap: 14px; justify-content: center; align-items: center; margin-top: 34px; flex-wrap: wrap; }
+    .hero .fine { margin-top: 14px; font-size: 13px; color: var(--mute); }
+    .rise { opacity: 0; transform: translateY(24px); animation: rise 1s var(--ease) forwards; }
+    .rise.d1 { animation-delay: .1s } .rise.d2 { animation-delay: .22s } .rise.d3 { animation-delay: .34s } .rise.d4 { animation-delay: .5s }
+    @keyframes rise { to { opacity: 1; transform: none; } }
 
-    /* SIDEBAR */
-    .app-sb { width:186px; flex-shrink:0; background:#fff; border-right:1px solid var(--gr200); display:flex; flex-direction:column; }
-    .sb-head { padding:14px 14px 10px; border-bottom:1px solid var(--gr100); }
-    .sb-label { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--gr400); margin-bottom:2px; }
-    .sb-biz { font-size:12.5px; font-weight:700; color:var(--gr900); }
-    .sb-nav { flex:1; padding:8px 8px; display:flex; flex-direction:column; gap:1px; }
-    .ni { display:flex; align-items:center; gap:8px; padding:7px 9px; border-radius:7px; font-size:12px; font-weight:500; cursor:pointer; transition:all .12s; color:var(--gr600); border:none; background:none; width:100%; text-align:left; }
-    .ni:hover { background:var(--gr100); color:var(--gr800); }
-    .ni.on { background:var(--g50); color:var(--g700); font-weight:600; }
-    .sb-foot { padding:10px 14px; border-top:1px solid var(--gr100); }
-    .sb-ver { font-size:9.5px; color:var(--gr400); text-align:center; }
+    /* ---------- PRODUCT MOCKUP ---------- */
+    .stage { perspective: 1600px; margin: 70px auto 0; max-width: 1000px; padding: 0 24px; }
+    .device { --tilt: 22deg; --scale: .9; transform: rotateX(var(--tilt)) scale(var(--scale)); transform-origin: 50% 0; border-radius: 16px; background: #fff; box-shadow: 0 50px 100px -30px rgba(11,61,32,.35), 0 0 0 1px rgba(0,0,0,.06); overflow: hidden; text-align: left; }
+    .chrome { height: 36px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: #f3f4f3; border-bottom: 1px solid var(--line); }
+    .chrome i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; } .chrome i:nth-child(2) { background: #febc2e; } .chrome i:nth-child(3) { background: #28c840; }
+    .chrome span { margin: 0 auto; font-size: 12px; color: var(--mute); transform: translateX(-24px); }
+    .app { display: grid; grid-template-columns: 170px 1fr 230px; height: 440px; font-size: 13px; }
+    .side { background: #f8faf9; border-right: 1px solid var(--line); padding: 16px 10px; }
+    .side .biz { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); padding: 0 8px; }
+    .side .bizname { font-weight: 700; padding: 2px 8px 14px; }
+    .side div.item { padding: 7px 8px; border-radius: 8px; color: #3a3a3c; display: flex; gap: 8px; }
+    .side div.item.on { background: var(--g-soft); color: var(--g); font-weight: 600; }
+    .main { padding: 18px; overflow: hidden; }
+    .main h4 { font-family: var(--display); font-size: 18px; margin-bottom: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px; height: 86px; display: flex; flex-direction: column; justify-content: space-between; transition: transform .25s var(--ease), border-color .25s, box-shadow .25s; }
+    .tile b { font-weight: 600; font-size: 13px; line-height: 1.25; }
+    .tile em { font-style: normal; color: var(--g); font-weight: 700; }
+    .tile.tap { transform: scale(.94); border-color: var(--g); box-shadow: 0 0 0 4px rgba(34,197,94,.18); }
+    .cart { border-left: 1px solid var(--line); padding: 18px 16px; display: flex; flex-direction: column; }
+    .cart h5 { font-size: 13px; color: var(--mute); font-weight: 600; margin-bottom: 10px; }
+    .lines { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 90px; }
+    .line { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; animation: slide .35s var(--ease); }
+    @keyframes slide { from { opacity: 0; transform: translateX(14px); } }
+    .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 10px; }
+    .total strong { font-family: var(--display); font-size: 24px; letter-spacing: -.02em; }
+    .pay { background: var(--g); color: #fff; text-align: center; border-radius: 10px; padding: 10px; font-weight: 600; transition: transform .2s, background .2s; }
+    .pay.tap { transform: scale(.95); background: var(--g-deep); }
+    .device-body { position: relative; }
+    .toast { position: absolute; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 999px; transition: .4s var(--ease); white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-    /* CONTENT */
-    .app-main { flex:1; overflow:hidden; background:var(--gr50); display:flex; flex-direction:column; }
-    .tp { display:none; height:100%; flex-direction:column; }
-    .tp.on { display:flex; }
-    .ph { background:#fff; border-bottom:1px solid var(--gr200); padding:11px 16px; flex-shrink:0; }
-    .pt { font-size:14.5px; font-weight:700; color:var(--gr900); }
-    .pb { flex:1; overflow-y:auto; padding:12px; }
+    /* ---------- SECTIONS ---------- */
+    section { padding: 140px 0; }
+    .kicker { font-size: 15px; font-weight: 600; color: var(--g); margin-bottom: 10px; }
+    .big { font-family: var(--display); font-weight: 700; font-size: clamp(38px, 6vw, 72px); line-height: 1.04; letter-spacing: -.03em; }
+    .sub { font-size: clamp(18px, 2vw, 21px); color: var(--mute); margin-top: 18px; max-width: 560px; }
+    .center { text-align: center; } .center .sub { margin-left: auto; margin-right: auto; }
+    .reveal { opacity: 0; transform: translateY(40px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
+    .reveal.in { opacity: 1; transform: none; }
+    .reveal.late { transition-delay: .15s; } .reveal.later { transition-delay: .3s; }
 
-    /* VENTAS */
-    .sl { display:flex; gap:10px; height:100%; }
-    .cat { flex:1; display:flex; flex-direction:column; }
-    .sbox { display:flex; align-items:center; gap:6px; background:#fff; border:1.5px solid var(--gr200); border-radius:7px; padding:6px 10px; font-size:11px; color:var(--gr400); margin-bottom:9px; flex-shrink:0; }
-    .pg { display:grid; grid-template-columns:1fr 1fr; gap:7px; overflow-y:auto; flex:1; }
-    .pc { background:#fff; border:1.5px solid var(--gr200); border-radius:9px; padding:9px 11px; cursor:pointer; transition:all .12s; }
-    .pc:hover { border-color:var(--g400); background:var(--g50); transform:translateY(-1px); }
-    .pc.sel { border-color:var(--g500); background:var(--g50); }
-    .pn { font-size:11px; font-weight:600; color:var(--gr800); margin-bottom:3px; }
-    .pp { font-size:13px; font-weight:700; color:var(--g600); }
-    .cp { width:155px; flex-shrink:0; background:#fff; border-radius:9px; border:1.5px solid var(--gr200); display:flex; flex-direction:column; overflow:hidden; }
-    .ch { padding:9px 11px 7px; border-bottom:1px solid var(--gr100); font-size:11.5px; font-weight:700; color:var(--gr800); }
-    .ci-list { flex:1; overflow-y:auto; padding:7px; }
-    .ci { display:flex; align-items:center; gap:4px; padding:4px 0; border-bottom:1px solid var(--gr100); }
-    .ci:last-child { border:none; }
-    .ci-name { font-size:10px; color:var(--gr600); flex:1; line-height:1.3; }
-    .ci-ctrl { display:flex; align-items:center; gap:3px; }
-    .qb { width:17px; height:17px; border-radius:50%; border:1px solid var(--gr300); background:var(--gr50); font-size:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--gr500); }
-    .qb:hover { background:var(--g50); border-color:var(--g400); color:var(--g700); }
-    .cq { font-size:10.5px; font-weight:700; min-width:15px; text-align:center; }
-    .ce { padding:18px 8px; text-align:center; font-size:10.5px; color:var(--gr400); }
-    .cf { padding:9px 11px; border-top:1px solid var(--gr200); }
-    .ct-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
-    .ct-lbl { font-size:10px; color:var(--gr400); }
-    .ct-val { font-size:14px; font-weight:800; color:var(--gr900); }
-    .bco { width:100%; padding:8px; background:var(--g600); color:#fff; border:none; border-radius:7px; font-size:11.5px; font-weight:700; cursor:pointer; }
-    .bco:hover { background:var(--g700); }
-    .bco:disabled { background:var(--gr300); cursor:default; }
-    .ok-badge { display:none; align-items:center; gap:5px; background:var(--g100); color:var(--g800); border-radius:7px; padding:5px 10px; font-size:10.5px; font-weight:600; margin-top:7px; }
-    .ok-badge.show { display:flex; }
+    /* dark: order board */
+    .night { background: var(--night); color: #f5f5f7; position: relative; overflow: hidden; }
+    .night::before { content: ""; position: absolute; width: 900px; height: 900px; left: 50%; top: 40%; transform: translate(-50%,-50%); background: radial-gradient(circle, rgba(34,197,94,.22), transparent 60%); pointer-events: none; }
+    .night .sub { color: #a1a1a6; }
+    .night .kicker { color: var(--g-hi); }
+    .board { position: relative; display: flex; gap: 18px; justify-content: center; margin-top: 70px; min-height: 230px; flex-wrap: wrap; }
+    .ticket { width: 220px; background: #fdfdf8; color: var(--ink); border-radius: 6px; padding: 18px 18px 22px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.6); transform: rotate(var(--r, 0deg)); transition: transform .6s var(--ease), opacity .6s; position: relative; text-align: left; }
+    .ticket::before { content: ""; position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--g-hi); transform: translateX(-50%); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+    .ticket h6 { font-size: 22px; font-family: var(--display); margin-bottom: 8px; }
+    .ticket p { color: #48484a; }
+    .ticket .st { margin-top: 14px; display: inline-block; font-family: var(--text); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #fff4d6; color: #8a5a00; transition: .4s; }
+    .ticket.done .st { background: var(--g-soft); color: var(--g); }
+    .ticket.done { opacity: .55; transform: rotate(var(--r, 0deg)) scale(.96); }
 
-    /* HISTORY */
-    .hs { margin-top:6px; display:flex; gap:18px; }
-    .hst-lbl { font-size:9px; text-transform:uppercase; letter-spacing:.06em; color:var(--gr400); font-weight:600; }
-    .hst-val { font-size:17px; font-weight:800; }
-    .ot { width:100%; background:#fff; border:1px solid var(--gr200); border-radius:9px; overflow:hidden; font-size:11.5px; }
-    .ot th { background:var(--gr50); padding:7px 12px; text-align:left; font-size:9px; text-transform:uppercase; letter-spacing:.06em; color:var(--gr400); border-bottom:1px solid var(--gr200); }
-    .ot td { padding:7px 12px; border-bottom:1px solid var(--gr100); color:var(--gr700); }
-    .ot tr:last-child td { border:none; }
-    .ot tr:hover td { background:var(--gr50); }
-    .ot-num { font-weight:700; color:var(--gr900); }
-    .ot-tot { font-weight:700; text-align:right; }
+    /* bento */
+    .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; margin-top: 64px; }
+    .card { background: #fff; border-radius: 28px; padding: 36px; min-height: 300px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; overflow: hidden; position: relative; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 20px 40px -30px rgba(0,0,0,.25); }
+    .card.in:hover { transform: translateY(-6px); transition-delay: 0s; transition-duration: .5s; }
+    .card h3 { font-family: var(--display); font-size: 28px; line-height: 1.1; letter-spacing: -.02em; }
+    .card p { color: var(--mute); margin-top: 8px; font-size: 16px; }
+    .c-4 { grid-column: span 4; } .c-2 { grid-column: span 2; } .c-3 { grid-column: span 3; }
+    .pro { position: absolute; top: 24px; right: 24px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--g); background: var(--g-soft); padding: 4px 10px; border-radius: 999px; }
+    .card.green { background: linear-gradient(150deg, #16a34a, #0b3d20); color: #fff; }
+    .card.green p { color: rgba(255,255,255,.75); }
+    .card.green .pro { background: rgba(255,255,255,.16); color: #fff; }
+    .card.ink { background: #111; color: #f5f5f7; } .card.ink p { color: #a1a1a6; }
+    .giant { font-family: var(--display); font-weight: 800; font-size: 96px; line-height: 1; letter-spacing: -.04em; background: linear-gradient(160deg, var(--g-hi), var(--g-deep)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 260px; }
+    .cal i { aspect-ratio: 1; border-radius: 8px; background: #f2f2f4; }
+    .cal i.s1 { background: #bbf7d0 } .cal i.s2 { background: #4ade80 } .cal i.s3 { background: #16a34a }
+    .chat { display: flex; flex-direction: column; gap: 8px; padding-right: 40px; }
+    .bub { align-self: flex-start; background: rgba(255,255,255,.14); padding: 10px 14px; border-radius: 18px 18px 18px 4px; font-size: 14px; max-width: 90%; }
+    .bub.me { align-self: flex-end; background: #fff; color: var(--g-deep); border-radius: 18px 18px 4px 18px; }
+    .words { font-family: var(--display); font-weight: 700; font-size: 44px; line-height: 54px; letter-spacing: -.03em; height: 54px; overflow: hidden; }
+    .words span { display: block; animation: words 12s infinite; }
+    @keyframes words { 0%,10%{transform:translateY(0)} 12.5%,22.5%{transform:translateY(-54px)} 25%,35%{transform:translateY(-108px)} 37.5%,47.5%{transform:translateY(-162px)} 50%,60%{transform:translateY(-216px)} 62.5%,72.5%{transform:translateY(-270px)} 75%,85%{transform:translateY(-324px)} 87.5%,97.5%{transform:translateY(-378px)} 100%{transform:translateY(-432px)} }
+    .ico { width: 56px; height: 56px; }
 
-    /* BOARD */
-    .bc { display:flex; flex-wrap:wrap; gap:9px; align-content:flex-start; }
-    .bcard { background:#fff; border:1.5px solid var(--gr200); border-radius:10px; padding:11px; width:calc(50% - 5px); box-shadow:0 2px 8px rgba(0,0,0,.04); transition:opacity .3s; }
-    .bcard.done { opacity:.4; }
-    .bcard-num { font-size:9.5px; color:var(--gr400); font-weight:600; text-transform:uppercase; margin-bottom:3px; }
-    .bcard-items { font-size:11.5px; color:var(--gr700); margin-bottom:9px; line-height:1.4; }
-    .bdone { width:100%; padding:5px; border:1px solid var(--g500); background:var(--g50); color:var(--g700); border-radius:6px; font-size:10.5px; font-weight:600; cursor:pointer; }
-    .bdone:hover { background:var(--g600); color:#fff; border-color:var(--g600); }
-    .bdone:disabled { opacity:.4; cursor:default; }
+    /* steps */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 64px; counter-reset: s; }
+    .step { border-top: 2px solid var(--ink); padding-top: 18px; }
+    .step::before { counter-increment: s; content: "0" counter(s); font-family: var(--display); font-weight: 700; color: var(--g); font-size: 15px; }
+    .step h3 { font-family: var(--display); font-size: 26px; letter-spacing: -.02em; margin-top: 6px; }
+    .step p { color: var(--mute); margin-top: 6px; }
 
-    /* AI */
-    .ai-h { background:linear-gradient(135deg,#052e16,#14532d,#16a34a); padding:14px 16px; flex-shrink:0; display:flex; justify-content:space-between; align-items:center; }
-    .ai-ht { font-size:15px; font-weight:800; color:#fff; }
-    .ai-hs { font-size:10px; color:rgba(255,255,255,.6); margin-top:2px; }
-    .ai-hv { font-size:18px; font-weight:800; color:#fff; text-align:right; }
-    .ai-hvl { font-size:9.5px; color:rgba(255,255,255,.55); }
-    .ai-sc { display:flex; gap:7px; margin-bottom:10px; }
-    .ai-s { flex:1; background:#fff; border:1px solid var(--gr200); border-radius:9px; padding:10px; }
-    .ai-s.pr { background:linear-gradient(135deg,#14532d,#16a34a); border:none; }
-    .ai-si { font-size:16px; margin-bottom:3px; }
-    .ai-sv { font-size:13px; font-weight:800; color:var(--gr900); }
-    .ai-s.pr .ai-sv { color:#fff; }
-    .ai-sl { font-size:9.5px; color:var(--gr400); font-weight:600; }
-    .ai-s.pr .ai-sl { color:rgba(255,255,255,.6); }
-    .ai-cr { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:9px; }
-    .ai-cb { background:#fff; border:1px solid var(--gr200); border-radius:9px; padding:10px; }
-    .ai-ct { font-size:10.5px; font-weight:700; color:var(--gr800); margin-bottom:1px; }
-    .ai-csub { font-size:9.5px; color:var(--gr400); margin-bottom:8px; }
-    .bchart { display:flex; align-items:flex-end; gap:3px; height:55px; }
-    .bbar { flex:1; background:linear-gradient(to top,#15803d,#22c55e); border-radius:3px 3px 0 0; min-height:2px; }
-    .blbls { display:flex; gap:3px; margin-top:3px; }
-    .blbl { flex:1; font-size:8px; color:var(--gr400); text-align:center; }
-    .hb { margin-bottom:7px; }
-    .hb-h { display:flex; justify-content:space-between; margin-bottom:3px; font-size:10px; }
-    .hb-n { font-weight:600; color:var(--gr700); }
-    .hb-v { color:var(--gr400); }
-    .hb-tr { height:5px; background:var(--gr100); border-radius:3px; overflow:hidden; }
-    .hb-f { height:100%; background:linear-gradient(to right,#15803d,#22c55e); border-radius:3px; }
+    /* pricing */
+    .pricing { background: #fff; }
+    .period { display: inline-flex; margin-top: 30px; padding: 4px; background: #f2f2f4; border-radius: 999px; }
+    .period button { all: unset; cursor: pointer; font-size: 14px; font-weight: 600; padding: 8px 18px; border-radius: 999px; color: var(--mute); }
+    .period button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+    .period button:focus-visible { outline: 2px solid var(--g); }
+    .period small { color: var(--g); font-weight: 700; }
+    .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 46px; text-align: left; align-items: stretch; }
+    .plan { border-radius: 24px; padding: 32px; background: var(--bg); display: flex; flex-direction: column; gap: 18px; border: 1px solid var(--line); }
+    .plan.hl { background: var(--night); color: #f5f5f7; border-color: transparent; box-shadow: 0 40px 80px -40px rgba(11,61,32,.7); }
+    .plan h3 { font-family: var(--display); font-size: 22px; }
+    .plan .tag { font-size: 12px; font-weight: 700; color: var(--g-hi); }
+    .price { font-family: var(--display); font-size: 44px; font-weight: 700; letter-spacing: -.03em; }
+    .price small { font-size: 14px; font-weight: 500; color: var(--mute); letter-spacing: 0; }
+    .plan.hl .price small, .plan.hl .note { color: #a1a1a6; }
+    .note { font-size: 12px; color: var(--mute); min-height: 18px; margin-top: -12px; }
+    .plan ul { list-style: none; display: flex; flex-direction: column; gap: 10px; flex: 1; font-size: 15px; }
+    .plan li::before { content: "✓"; color: var(--g-hi); font-weight: 700; margin-right: 10px; }
+    .plan li.no { color: var(--mute); } .plan li.no::before { content: "–"; color: #c7c7cc; }
+    .plan .btn { justify-content: center; font-size: 15px; padding: 12px; }
+    .btn-ghost { border: 1px solid var(--line); background: #fff; }
+    .btn-ghost:hover { border-color: var(--g); color: var(--g); }
 
-    /* CALENDAR */
-    .cal-l { display:flex; height:100%; }
-    .cal-gp { width:215px; flex-shrink:0; background:#fff; border-right:1px solid var(--gr200); padding:11px; display:flex; flex-direction:column; }
-    .cal-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
-    .cnb { width:24px; height:24px; border:1px solid var(--gr200); border-radius:5px; background:none; cursor:pointer; font-size:12px; color:var(--gr500); display:flex; align-items:center; justify-content:center; }
-    .cnb:hover { background:var(--gr100); }
-    .cal-m { font-size:11.5px; font-weight:700; color:var(--gr800); }
-    .cal-dh { display:grid; grid-template-columns:repeat(7,1fr); margin-bottom:3px; }
-    .cal-dn { font-size:8.5px; font-weight:600; color:var(--gr400); text-align:center; padding:2px 0; }
-    .cal-days { display:grid; grid-template-columns:repeat(7,1fr); gap:1px; }
-    .cd { aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:5px; font-size:10.5px; font-weight:500; cursor:pointer; position:relative; color:var(--gr600); border:none; background:none; }
-    .cd:hover { background:var(--gr100); }
-    .cd.today { background:rgba(22,163,74,.1); color:var(--g700); font-weight:700; }
-    .cd.sel { background:var(--g600)!important; color:#fff!important; font-weight:700; }
-    .cd-dot { position:absolute; bottom:2px; width:4px; height:4px; border-radius:50%; background:var(--g500); }
-    .cd.sel .cd-dot { background:rgba(255,255,255,.7); }
-    .cal-sum { margin-top:10px; padding-top:9px; border-top:1px solid var(--gr100); flex:1; }
-    .cal-sum-lbl { font-size:9px; text-transform:uppercase; letter-spacing:.06em; color:var(--gr400); font-weight:600; margin-bottom:7px; }
-    .cal-sum-row { display:flex; justify-content:space-between; margin-bottom:4px; font-size:10.5px; }
-    .cal-sum-k { color:var(--gr500); }
-    .cal-sum-v { font-weight:700; color:var(--gr800); }
-    .cal-sum-v.g { color:var(--g600); }
-    .cal-dp { flex:1; padding:13px; overflow-y:auto; }
-    .cal-emp { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--gr400); font-size:11.5px; text-align:center; gap:8px; }
-    .cal-dh2 { font-size:13.5px; font-weight:700; color:var(--gr900); margin-bottom:10px; text-transform:capitalize; }
-    .cal-ds { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:9px; }
-    .cal-sb { background:#fff; border:1px solid var(--gr200); border-radius:7px; padding:9px; }
-    .cal-slbl { font-size:9px; text-transform:uppercase; letter-spacing:.06em; color:var(--gr400); font-weight:600; margin-bottom:2px; }
-    .cal-sval { font-size:15px; font-weight:800; color:var(--g600); }
-    .cal-sval.dk { color:var(--gr800); }
-    .cal-ob { background:#fff; border:1px solid var(--gr200); border-radius:7px; overflow:hidden; margin-bottom:9px; }
-    .cal-ot { font-size:10.5px; font-weight:700; color:var(--gr700); padding:7px 11px; border-bottom:1px solid var(--gr100); }
-    .cal-or { padding:6px 11px; border-bottom:1px solid var(--gr100); display:flex; justify-content:space-between; font-size:10.5px; }
-    .cal-or:last-child { border:none; }
-    .cal-nb { background:#fff; border:1px solid var(--gr200); border-radius:7px; padding:9px; }
-    .cal-nt { font-size:10.5px; font-weight:700; color:var(--gr700); margin-bottom:5px; }
-    .cal-ni { width:100%; font-size:10.5px; color:var(--gr700); border:none; outline:none; resize:none; background:transparent; line-height:1.5; }
+    /* faq */
+    .faq { max-width: 760px; margin: 64px auto 0; text-align: left; }
+    details { border-bottom: 1px solid var(--line); }
+    summary { list-style: none; cursor: pointer; padding: 22px 0; font-family: var(--display); font-size: 20px; font-weight: 600; display: flex; justify-content: space-between; gap: 20px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--g); font-size: 26px; line-height: 1; transition: transform .3s var(--ease); }
+    details[open] summary::after { transform: rotate(45deg); }
+    details p { color: var(--mute); padding: 0 0 22px; font-size: 16px; max-width: 640px; }
 
-    /* SETTINGS */
-    .ss { background:#fff; border:1px solid var(--gr200); border-radius:9px; padding:12px 14px; margin-bottom:9px; }
-    .ss-t { font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--gr400); margin-bottom:10px; }
-    .sr { display:flex; align-items:center; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--gr100); }
-    .sr:last-child { border:none; }
-    .sr-l { font-size:11.5px; font-weight:500; color:var(--gr700); }
-    .tog { width:38px; height:21px; border-radius:11px; background:var(--gr300); cursor:pointer; position:relative; transition:background .2s; border:none; flex-shrink:0; }
-    .tog.on { background:var(--g600); }
-    .tog::after { content:''; position:absolute; top:2px; left:2px; width:17px; height:17px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.2); transition:transform .2s; }
-    .tog.on::after { transform:translateX(17px); }
-    .lsel { font-size:11px; border:1px solid var(--gr200); border-radius:6px; padding:3px 7px; color:var(--gr700); background:#fff; cursor:pointer; }
+    /* download */
+    .dl { background: radial-gradient(70% 80% at 50% 100%, rgba(34,197,94,.25), transparent 70%), var(--night); color: #f5f5f7; text-align: center; }
+    .dl .sub { color: #a1a1a6; margin-left: auto; margin-right: auto; }
+    .dl-logo { width: 96px; height: 96px; margin: 0 auto 30px; border-radius: 24px; background: #fff; padding: 14px; box-shadow: 0 30px 60px -20px rgba(34,197,94,.55); }
+    .chips { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
+    .chips span { font-size: 13px; color: #d1d1d6; border: 1px solid rgba(255,255,255,.16); padding: 6px 14px; border-radius: 999px; }
+    .smart { margin: 26px auto 0; max-width: 520px; font-size: 13px; color: #8e8e93; }
+    .smart strong { color: #d1d1d6; }
 
-    /* DARK MODE */
-    .app-window.dark { background:#1f2937; border-color:#374151; }
-    .dark .win-bar { background:#374151; border-color:#4b5563; }
-    .dark .win-title { color:#6b7280; }
-    .dark .app-sb { background:#1f2937; border-color:#374151; }
-    .dark .sb-head { border-color:#374151; }
-    .dark .sb-label { color:#6b7280; }
-    .dark .sb-biz { color:#f9fafb; }
-    .dark .ni { color:#9ca3af; }
-    .dark .ni:hover { background:#374151; color:#e5e7eb; }
-    .dark .ni.on { background:rgba(22,163,74,.2); color:#4ade80; }
-    .dark .sb-foot { border-color:#374151; }
-    .dark .app-main { background:#111827; }
-    .dark .ph { background:#1f2937; border-color:#374151; }
-    .dark .pt { color:#f9fafb; }
-    .dark .sbox { background:#1f2937; border-color:#374151; color:#9ca3af; }
-    .dark .pc { background:#1f2937; border-color:#374151; }
-    .dark .pn { color:#e5e7eb; }
-    .dark .pc:hover,.dark .pc.sel { background:rgba(22,163,74,.12); border-color:#22c55e; }
-    .dark .cp { background:#1f2937; border-color:#374151; }
-    .dark .ch { color:#e5e7eb; border-color:#374151; }
-    .dark .ci { border-color:#374151; }
-    .dark .ci-name { color:#d1d5db; }
-    .dark .cf { border-color:#374151; }
-    .dark .ct-val { color:#f9fafb; }
-    .dark .ot { background:#1f2937; border-color:#374151; }
-    .dark .ot th { background:#111827; border-color:#374151; }
-    .dark .ot td { color:#d1d5db; border-color:#374151; }
-    .dark .ot-num,.dark .ot-tot { color:#f9fafb; }
-    .dark .bcard { background:#1f2937; border-color:#374151; }
-    .dark .bcard-items { color:#d1d5db; }
-    .dark .ai-s { background:#1f2937; border-color:#374151; }
-    .dark .ai-sv { color:#f9fafb; }
-    .dark .ai-cb { background:#1f2937; border-color:#374151; }
-    .dark .ai-ct { color:#e5e7eb; }
-    .dark .cal-gp { background:#1f2937; border-color:#374151; }
-    .dark .cal-m { color:#e5e7eb; }
-    .dark .cd { color:#9ca3af; }
-    .dark .cd:hover { background:#374151; }
-    .dark .cal-sum-lbl { color:#6b7280; }
-    .dark .cal-dp { background:#111827; }
-    .dark .cal-dh2 { color:#f9fafb; }
-    .dark .cal-sb { background:#1f2937; border-color:#374151; }
-    .dark .cal-sval.dk { color:#f9fafb; }
-    .dark .cal-ob { background:#1f2937; border-color:#374151; }
-    .dark .cal-ot { color:#d1d5db; border-color:#374151; }
-    .dark .cal-or { border-color:#374151; color:#d1d5db; }
-    .dark .cal-nb { background:#1f2937; border-color:#374151; }
-    .dark .cal-nt { color:#d1d5db; }
-    .dark .cal-ni { color:#d1d5db; }
-    .dark .ss { background:#1f2937; border-color:#374151; }
-    .dark .ss-t { color:#6b7280; }
-    .dark .sr { border-color:#374151; }
-    .dark .sr-l { color:#d1d5db; }
-    .dark .lsel { background:#374151; border-color:#4b5563; color:#e5e7eb; }
-    .dark .cal-sum-v { color:#e5e7eb; }
-    .dark .cnb { border-color:#4b5563; color:#9ca3af; }
-    .dark .cnb:hover { background:#374151; }
+    footer { background: var(--night); color: #8e8e93; font-size: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+    footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 26px; padding-bottom: 26px; }
+    footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
+    footer a:hover { color: #f5f5f7; }
 
-    /* FEATURES */
-    .features { padding:88px 24px; }
-    .section-tag { text-align:center; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--g600); margin-bottom:12px; }
-    .section-title { text-align:center; font-size:clamp(1.5rem,3vw,2.25rem); font-weight:800; color:var(--gr900); margin-bottom:12px; }
-    .section-sub { text-align:center; color:var(--gr600); font-size:1.05rem; max-width:520px; margin:0 auto 56px; }
-    .feat-grid { max-width:1060px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:22px; }
-    .feat { background:#fff; border:1.5px solid var(--gr200); border-radius:16px; padding:26px 22px; transition:all .2s; }
-    .feat:hover { border-color:var(--g400); box-shadow:0 12px 40px rgba(34,197,94,.1); transform:translateY(-4px); }
-    .feat.new { border-color:var(--g200); background:linear-gradient(135deg,var(--g50),#fff); }
-    .feat-icon { width:46px; height:46px; border-radius:12px; background:var(--g50); display:flex; align-items:center; justify-content:center; font-size:21px; margin-bottom:14px; }
-    .feat-title { font-size:15px; font-weight:700; color:var(--gr900); margin-bottom:7px; }
-    .feat-desc { font-size:13px; color:var(--gr600); line-height:1.65; }
-    .badge { background:var(--g600); color:#fff; font-size:10px; font-weight:700; padding:2px 8px; border-radius:999px; vertical-align:middle; margin-left:5px; }
-
-    /* HOW */
-    .how { background:var(--g800); padding:88px 24px; }
-    .how .section-tag { color:var(--g400); }
-    .how .section-title { color:#fff; }
-    .how .section-sub { color:rgba(255,255,255,.65); }
-    .steps { max-width:900px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
-    .step { display:flex; flex-direction:column; align-items:center; text-align:center; padding:24px 16px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:14px; }
-    .step-n { width:40px; height:40px; border-radius:50%; background:var(--g500); display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; color:#fff; margin-bottom:13px; }
-    .step-t { font-size:14px; font-weight:700; margin-bottom:7px; color:#fff; }
-    .step-d { font-size:12px; color:rgba(255,255,255,.6); line-height:1.6; }
-
-    /* DOWNLOAD */
-    .dl { padding:88px 24px; text-align:center; background:linear-gradient(160deg,#fff 0%,var(--g50) 100%); }
-    .dl-note { max-width:520px; margin:22px auto 0; font-size:13px; line-height:1.6; color:var(--gr500); }
-    .dl-logo { width:70px; height:70px; border-radius:18px; box-shadow:0 12px 40px rgba(22,163,74,.2); margin:0 auto 26px; display:block; }
-    .dl h2 { font-size:clamp(1.5rem,3vw,2.2rem); font-weight:800; color:var(--gr900); margin-bottom:12px; }
-    .dl p { color:var(--gr600); margin-bottom:30px; max-width:420px; margin-left:auto; margin-right:auto; }
-    .reqs { display:flex; justify-content:center; gap:20px; flex-wrap:wrap; margin-top:24px; }
-    .req { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--gr400); }
-    .req-dot { width:5px; height:5px; border-radius:50%; background:var(--g500); }
-
-    /* FOOTER */
-    footer { background:var(--gr900); color:rgba(255,255,255,.4); text-align:center; padding:28px 24px; font-size:13px; }
-    footer strong { color:rgba(255,255,255,.75); }
-
-    @media(max-width:960px) { .hero-inner { grid-template-columns:1fr; } .demo-wrapper { display:none!important; } .hero { text-align:center; } .hero-actions { justify-content:center; } }
-    @media(max-width:640px) {
-      .nav-toggle { display:block; }
-      .nav-links { display:none; position:absolute; top:60px; left:0; right:0; flex-direction:column; align-items:stretch; gap:0; padding:8px 24px 16px; background:#fff; border-bottom:1px solid var(--gr200); box-shadow:0 8px 20px rgba(0,0,0,.06); }
-      .nav-links.open { display:flex; }
-      .nav-links li a { display:block; padding:12px 0; font-size:16px; }
-      .nav-links li a.btn-nav { margin-top:8px; text-align:center; padding:12px 18px; }
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .app { grid-template-columns: 1fr 200px; height: 380px; }
+      .side { display: none; }
+      .bento { grid-template-columns: 1fr 1fr; }
+      .c-4, .c-3 { grid-column: span 2; } .c-2 { grid-column: span 1; }
+      .plans, .steps { grid-template-columns: 1fr; }
+      section { padding: 100px 0; }
+    }
+    @media (max-width: 600px) {
+      .nav .wrap { gap: 12px; }
+      .brand span { display: none; }
+      .app { grid-template-columns: 1fr; height: auto; }
+      .cart { border-left: 0; border-top: 1px solid var(--line); }
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .bento { grid-template-columns: 1fr; }
+      .c-2, .c-3, .c-4 { grid-column: auto; }
+      .card { min-height: 240px; padding: 28px; }
+      .giant { font-size: 72px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .rise, .reveal { opacity: 1; transform: none; }
+      .device { --tilt: 0deg; --scale: 1; }
     }
   </style>
 </head>
 <body>
 
-<nav>
-  <div class="nav-inner">
-    <a href="#" class="nav-logo">
-      <img src="logo-icon.png" alt="Your Business">
-      <span>Your Business</span>
-    </a>
-    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="navLinks" onclick="toggleNav()">☰</button>
-    <ul class="nav-links" id="navLinks">
-      <li><a href="#demo">Demo</a></li>
-      <li><a href="#features">Funciones</a></li>
-      <li><a href="#how">Cómo funciona</a></li>
-      <li><a href="#pricing">Precios</a></li>
-      <li><a href="#download" class="btn-nav">Descargar gratis</a></li>
-    </ul>
-  </div>
-</nav>
-
-<section class="hero" id="demo">
-  <div class="hero-inner">
-    <div>
-      <div class="hero-badge">🇨🇴 Hecho en Colombia · Funciona sin internet</div>
-      <h1>El sistema POS para tu<br><span>tienda, cafetería o papelería</span></h1>
-      <p class="hero-desc">Cobra en segundos, organiza tus pedidos y descubre qué productos te dejan más. Funciona en tu computador aunque se caiga el internet, y es gratis hasta 40 productos.</p>
-      <div class="hero-actions">
-        <a href="#download" class="btn btn-primary">⬇ Descargar gratis</a>
-        <a href="#features" class="btn btn-secondary">Ver funciones</a>
-      </div>
-      <p class="hero-note">Solo para Windows · Sin costo · Gratis para siempre</p>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a href="#" class="brand"><img src="logo-icon.png" alt=""><span>Your Business</span></a>
+    <nav class="nav-links" aria-label="Secciones">
+      <a href="#features" data-i18n="nav.features">Funciones</a>
+      <a href="#how" data-i18n="nav.how">Cómo funciona</a>
+      <a href="#pricing" data-i18n="nav.pricing">Precios</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
+    <a href="#download" class="nav-cta" data-i18n="nav.download">Descargar</a>
+  </div>
+</header>
 
-    <div class="demo-wrapper" style="position:relative">
-      <div class="app-window" id="appWindow">
-        <div class="win-bar">
-          <div class="win-dot" style="background:#ff5f57"></div>
-          <div class="win-dot" style="background:#ffbd2e"></div>
-          <div class="win-dot" style="background:#28c840"></div>
-          <div class="win-title">Your Business — Mi Hamburguesería</div>
-          <span style="font-size:9px;font-weight:700;background:#f59e0b;color:#fff;padding:2px 7px;border-radius:4px;letter-spacing:.04em">DEMO</span>
+<main>
+<!-- HERO -->
+<div class="hero">
+  <div class="wrap">
+    <span class="eyebrow rise" data-i18n="hero.eyebrow">Punto de venta para Windows</span>
+    <h1 class="rise d1" data-i18n-html="hero.title">Vende más.<br><span class="soft">Complícate menos.</span></h1>
+    <p class="lead rise d2" data-i18n="hero.lead">Cobra en segundos, organiza tus pedidos y mira cómo va tu negocio. Aunque se caiga el internet.</p>
+    <div class="actions rise d3">
+      <a href="#download" class="btn btn-g" data-i18n="hero.cta">Descargar gratis</a>
+      <a href="#pricing" class="btn btn-link" data-i18n="hero.prices">Ver precios</a>
+    </div>
+    <p class="fine rise d3" data-i18n="hero.fine">Gratis hasta 40 productos · Sin tarjeta</p>
+  </div>
+
+  <div class="stage rise d4">
+    <div class="device" id="device" aria-hidden="true">
+      <div class="chrome"><i></i><i></i><i></i><span>Your Business</span></div>
+      <div class="device-body">
+        <div class="app">
+          <div class="side">
+            <div class="biz" data-i18n="app.biz">Tu negocio</div>
+            <div class="bizname" data-i18n="app.bizname">Mi Hamburguesería</div>
+            <div class="item on">🛒 <span data-i18n="app.sales">Ventas</span></div>
+            <div class="item">📦 <span data-i18n="app.products">Productos</span></div>
+            <div class="item">📋 <span data-i18n="app.history">Historial</span></div>
+            <div class="item">📌 <span data-i18n="app.board">Tablero</span></div>
+            <div class="item">📅 <span data-i18n="app.calendar">Calendario</span></div>
+            <div class="item">✨ <span data-i18n="app.ai">Análisis IA</span></div>
+          </div>
+          <div class="main">
+            <h4 data-i18n="app.sales">Ventas</h4>
+            <div class="grid" id="tiles"></div>
+          </div>
+          <div class="cart">
+            <h5 data-i18n="app.cart">Carrito</h5>
+            <div class="lines" id="lines"></div>
+            <div class="total"><span data-i18n="app.total">Total</span><strong id="total">$0</strong></div>
+            <div class="pay" id="pay" data-i18n="app.pay">Confirmar venta</div>
+          </div>
         </div>
-        <div class="app-body">
-          <!-- SIDEBAR -->
-          <aside class="app-sb">
-            <div class="sb-head">
-              <div class="sb-label">Tu negocio</div>
-              <div class="sb-biz">Mi Hamburguesería</div>
-            </div>
-            <nav class="sb-nav">
-              <button class="ni on" onclick="switchTab('sales')">🛒 Ventas</button>
-              <button class="ni" onclick="switchTab('products')">📦 Productos</button>
-              <button class="ni" onclick="switchTab('history')">📋 Historial</button>
-              <button class="ni" onclick="switchTab('board')">📌 Tablero</button>
-              <button class="ni" onclick="switchTab('ai')">✨ Análisis IA</button>
-              <button class="ni" onclick="switchTab('calendar')">📅 Calendario</button>
-              <button class="ni" onclick="switchTab('settings')">⚙️ Configuración</button>
-            </nav>
-            <div class="sb-foot"><div class="sb-ver">Your Business v1.2.7</div></div>
-          </aside>
+        <div class="toast" id="toast"></div>
+      </div>
+    </div>
+  </div>
+</div>
 
-          <!-- MAIN -->
-          <div class="app-main">
-
-            <!-- VENTAS -->
-            <div class="tp on" id="tp-sales">
-              <div class="ph"><div class="pt">Ventas</div></div>
-              <div class="pb">
-                <div class="sl">
-                  <div class="cat">
-                    <div class="sbox">🔍 Buscar producto...</div>
-                    <div class="pg" id="productGrid"></div>
-                  </div>
-                  <div class="cp">
-                    <div class="ch">Carrito</div>
-                    <div class="ci-list" id="cartItems"><div class="ce">Selecciona productos</div></div>
-                    <div class="cf">
-                      <div class="ct-row">
-                        <span class="ct-lbl">Total</span>
-                        <span class="ct-val" id="cartTotal">$0</span>
-                      </div>
-                      <button class="bco" id="checkoutBtn" onclick="checkout()" disabled>Confirmar venta</button>
-                      <div class="ok-badge" id="okBadge">✓ Orden #<span id="okNum"></span> registrada</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- PRODUCTS -->
-            <div class="tp" id="tp-products">
-              <div class="ph" style="display:flex;align-items:center;justify-content:space-between">
-                <div class="pt">Productos</div>
-                <span style="font-size:10px;background:var(--g50);color:var(--g700);padding:4px 10px;border-radius:6px;font-weight:600">6 productos</span>
-              </div>
-              <div class="pb">
-                <div style="background:#fff;border:1px solid var(--gr200);border-radius:9px;overflow:hidden;font-size:12px">
-                  <div style="display:grid;grid-template-columns:1fr auto auto;gap:0;border-bottom:1px solid var(--gr200);background:var(--gr50)">
-                    <div style="padding:7px 12px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gr400)">Nombre</div>
-                    <div style="padding:7px 12px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gr400);text-align:right">Precio</div>
-                    <div style="padding:7px 12px;width:80px"></div>
-                  </div>
-                  <div id="productTable"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- HISTORY -->
-            <div class="tp" id="tp-history">
-              <div class="ph">
-                <div class="pt">Historial del día</div>
-                <div class="hs">
-                  <div><div class="hst-lbl">Total vendido</div><div class="hst-val" id="histTotal" style="color:var(--g600)">$0</div></div>
-                  <div><div class="hst-lbl">Órdenes</div><div class="hst-val" id="histCount" style="color:var(--gr800)">0</div></div>
-                </div>
-              </div>
-              <div class="pb">
-                <table class="ot" id="histTable">
-                  <thead><tr><th>Orden</th><th>Productos</th><th style="text-align:right">Total</th></tr></thead>
-                  <tbody id="histBody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- BOARD -->
-            <div class="tp" id="tp-board">
-              <div class="ph"><div class="pt">Tablero de pedidos</div></div>
-              <div class="pb"><div class="bc" id="boardCards"></div></div>
-            </div>
-
-            <!-- AI -->
-            <div class="tp" id="tp-ai" style="overflow:hidden">
-              <div class="ai-h">
-                <div>
-                  <div class="ai-ht">✨ Análisis IA</div>
-                  <div class="ai-hs">Estadísticas de Mi Hamburguesería</div>
-                </div>
-                <div>
-                  <div class="ai-hv" id="aiTotalHoy">$99.000</div>
-                  <div class="ai-hvl">ingresos hoy</div>
-                </div>
-              </div>
-              <div class="pb" style="background:var(--gr50)">
-                <div class="ai-sc">
-                  <div class="ai-s pr"><div class="ai-si">🛒</div><div class="ai-sv" id="aiCount">3</div><div class="ai-sl">Ventas hoy</div></div>
-                  <div class="ai-s"><div class="ai-si">📈</div><div class="ai-sv">Vie</div><div class="ai-sl">Mejor día</div></div>
-                  <div class="ai-s"><div class="ai-si">⭐</div><div class="ai-sv" style="font-size:10.5px">Hamburguesa</div><div class="ai-sl">Prod. estrella</div></div>
-                </div>
-                <div class="ai-cr">
-                  <div class="ai-cb">
-                    <div class="ai-ct">Ventas por hora — hoy</div>
-                    <div class="ai-csub">Órdenes por franja (8am–6pm)</div>
-                    <div class="bchart">
-                      <div class="bbar" style="height:20%"></div><div class="bbar" style="height:40%"></div>
-                      <div class="bbar" style="height:70%"></div><div class="bbar" style="height:100%"></div>
-                      <div class="bbar" style="height:55%"></div><div class="bbar" style="height:80%"></div>
-                      <div class="bbar" style="height:35%"></div><div class="bbar" style="height:15%"></div>
-                    </div>
-                    <div class="blbls"><span class="blbl">8a</span><span class="blbl">9a</span><span class="blbl">10a</span><span class="blbl">11a</span><span class="blbl">12p</span><span class="blbl">1p</span><span class="blbl">2p</span><span class="blbl">3p</span></div>
-                  </div>
-                  <div class="ai-cb">
-                    <div class="ai-ct">Ingresos últimos 7 días</div>
-                    <div class="ai-csub">Total diario en COP</div>
-                    <div class="bchart">
-                      <div class="bbar" style="height:45%"></div><div class="bbar" style="height:60%"></div>
-                      <div class="bbar" style="height:30%"></div><div class="bbar" style="height:85%"></div>
-                      <div class="bbar" style="height:50%"></div><div class="bbar" style="height:100%"></div>
-                      <div class="bbar" style="height:70%"></div>
-                    </div>
-                    <div class="blbls"><span class="blbl">Lun</span><span class="blbl">Mar</span><span class="blbl">Mié</span><span class="blbl">Jue</span><span class="blbl">Vie</span><span class="blbl">Sáb</span><span class="blbl">Hoy</span></div>
-                  </div>
-                </div>
-                <div style="background:#fff;border:1px solid var(--gr200);border-radius:9px;padding:11px">
-                  <div style="font-size:11px;font-weight:700;color:var(--gr800);margin-bottom:10px">Top productos más vendidos</div>
-                  <div class="hb"><div class="hb-h"><span class="hb-n">Hamburguesa clásica</span><span class="hb-v">38 uds · $684.000</span></div><div class="hb-tr"><div class="hb-f" style="width:100%"></div></div></div>
-                  <div class="hb"><div class="hb-h"><span class="hb-n">Papas fritas</span><span class="hb-v">31 uds · $217.000</span></div><div class="hb-tr"><div class="hb-f" style="width:82%"></div></div></div>
-                  <div class="hb"><div class="hb-h"><span class="hb-n">Gaseosa 400 ml</span><span class="hb-v">28 uds · $112.000</span></div><div class="hb-tr"><div class="hb-f" style="width:74%"></div></div></div>
-                  <div class="hb"><div class="hb-h"><span class="hb-n">Combo familiar</span><span class="hb-v">14 uds · $770.000</span></div><div class="hb-tr"><div class="hb-f" style="width:37%"></div></div></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- CALENDAR -->
-            <div class="tp" id="tp-calendar">
-              <div class="ph"><div class="pt">Calendario</div></div>
-              <div style="flex:1;display:flex;overflow:hidden">
-                <div class="cal-gp">
-                  <div class="cal-nav">
-                    <button class="cnb" onclick="calPrev()">‹</button>
-                    <span class="cal-m" id="calMonthLabel"></span>
-                    <button class="cnb" onclick="calNext()">›</button>
-                  </div>
-                  <div class="cal-dh" id="calDayNames"></div>
-                  <div class="cal-days" id="calDays"></div>
-                  <div class="cal-sum">
-                    <div class="cal-sum-lbl" id="calSumLabel"></div>
-                    <div class="cal-sum-row"><span class="cal-sum-k">Total vendido</span><span class="cal-sum-v g" id="calSumTotal">$0</span></div>
-                    <div class="cal-sum-row"><span class="cal-sum-k">Órdenes</span><span class="cal-sum-v" id="calSumOrders">0</span></div>
-                    <div class="cal-sum-row"><span class="cal-sum-k">Días con ventas</span><span class="cal-sum-v" id="calSumDays">0</span></div>
-                  </div>
-                </div>
-                <div class="cal-dp" id="calDetail">
-                  <div class="cal-emp"><span style="font-size:28px">📅</span><span>Selecciona un día para ver sus datos</span></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- SETTINGS -->
-            <div class="tp" id="tp-settings">
-              <div class="ph"><div class="pt">Configuración</div></div>
-              <div class="pb">
-                <div class="ss">
-                  <div class="ss-t">Apariencia</div>
-                  <div class="sr"><span class="sr-l">Tema de la interfaz</span><button class="tog" id="darkToggle" onclick="toggleDark()"></button></div>
-                </div>
-                <div class="ss">
-                  <div class="ss-t">Idioma</div>
-                  <div class="sr"><span class="sr-l">Idioma de la app</span>
-                    <select class="lsel" onchange="demoLangChange(this.value)">
-                      <option>🌐 Español</option><option>🇺🇸 English</option><option>🇧🇷 Português</option>
-                      <option>🇫🇷 Français</option><option>🇩🇪 Deutsch</option><option>🇮🇹 Italiano</option>
-                      <option>🇨🇳 中文</option><option>🇯🇵 日本語</option><option>🇸🇦 العربية</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="ss">
-                  <div class="ss-t">Privacidad</div>
-                  <div class="sr"><span class="sr-l">Datos de uso anónimos</span><button class="tog on"></button></div>
-                </div>
-                <div class="ss">
-                  <div class="ss-t">Datos</div>
-                  <div class="sr"><span class="sr-l">Exportar ventas de hoy</span><button style="font-size:11px;padding:5px 12px;border:1.5px solid var(--gr200);border-radius:6px;background:var(--gr50);color:var(--gr700);cursor:pointer">⬇ CSV</button></div>
-                </div>
-              </div>
-            </div>
-
-          </div><!-- /app-main -->
-        </div><!-- /app-body -->
-      </div><!-- /app-window -->
-      <p style="text-align:center;margin-top:12px;font-size:12px;color:var(--gr400)">
-        🎮 <strong style="color:#6b7280">Pestaña demo interactiva</strong> — muestra cómo funciona la app · Los datos son simulados
-      </p>
-    </div><!-- /demo-wrapper -->
+<!-- ORDER BOARD (dark) -->
+<section class="night">
+  <div class="wrap center">
+    <p class="kicker reveal" data-i18n="board.kicker">Tablero de pedidos</p>
+    <h2 class="big reveal late" data-i18n-html="board.title">Del mostrador a la cocina.<br>Sin papelitos.</h2>
+    <p class="sub reveal later" data-i18n="board.sub">Cada venta aparece en el tablero. Márcala lista cuando salga.</p>
+    <div class="board" id="board" aria-hidden="true"></div>
   </div>
 </section>
 
-<!-- FEATURES -->
-<section class="features" id="features">
-  <div class="section-tag">Funciones</div>
-  <h2 class="section-title">Todo lo que necesita tu negocio</h2>
-  <p class="section-sub">Diseñado para ser simple desde el primer día. Sin capacitación ni configuración compleja.</p>
-  <div class="feat-grid">
-    <div class="feat"><div class="feat-icon">🛒</div><div class="feat-title">Ventas rápidas</div><p class="feat-desc">Selecciona productos con un click, ajusta cantidades y confirma la venta en segundos. Buscador integrado para encontrar cualquier producto al instante.</p></div>
-    <div class="feat"><div class="feat-icon">📦</div><div class="feat-title">Gestión de productos</div><p class="feat-desc">Agrega, edita y elimina productos fácilmente. Soporte de precios en formato local sin errores de redondeo.</p></div>
-    <div class="feat"><div class="feat-icon">📌</div><div class="feat-title">Tablero de pedidos</div><p class="feat-desc">Cada venta genera un papelito en el tablero. Márcalos como listos cuando estén hechos. Ideal para cocinas, bares y locales con pedidos simultáneos.</p></div>
-    <div class="feat"><div class="feat-icon">📋</div><div class="feat-title">Historial de ventas</div><p class="feat-desc">Revisa todas las ventas del día con su detalle completo. Exporta a CSV con un click para análisis externos.</p></div>
-    <div class="feat new"><div class="feat-icon">📅</div><div class="feat-title">Calendario <span class="badge">NUEVO</span></div><p class="feat-desc">Navega cualquier día del año y mira sus ventas, listado de órdenes, notas propias y análisis IA específico para ese día.</p></div>
-    <div class="feat new"><div class="feat-icon">✨</div><div class="feat-title">Análisis IA <span class="badge">NUEVO</span></div><p class="feat-desc">Gráficas de ventas por hora y por día, ranking de productos y un asistente IA con contexto de tu negocio para darte recomendaciones personalizadas.</p></div>
-    <div class="feat"><div class="feat-icon">💾</div><div class="feat-title">Sin internet</div><p class="feat-desc">Toda la información se guarda en tu computador. Después de iniciar sesión, funciona sin conexión. Tus datos son tuyos.</p></div>
-    <div class="feat"><div class="feat-icon">🌍</div><div class="feat-title">Multi-idioma</div><p class="feat-desc">Disponible en más de 20 idiomas: Español, Inglés, Portugués, Francés, Alemán, Chino, Japonés, Árabe y mucho más.</p></div>
+<!-- FEATURES BENTO -->
+<section id="features">
+  <div class="wrap">
+    <p class="kicker reveal" data-i18n="feat.kicker">Todo en un solo lugar</p>
+    <h2 class="big reveal late" data-i18n-html="feat.title">Hecho para el día a día<br>de tu negocio.</h2>
+
+    <div class="bento">
+      <div class="card c-4 ink reveal">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M10 5.1A15 15 0 0 1 22 8.8M5 12.5a10 10 0 0 1 4-2.3M14.5 10.4a10 10 0 0 1 4.5 2.1M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="#22c55e"/><path d="M3 3l18 18"/></svg>
+        <div>
+          <h3 data-i18n="feat.offline.t">Funciona sin internet.</h3>
+          <p data-i18n="feat.offline.p">Si se cae la conexión, sigues vendiendo como si nada.</p>
+        </div>
+      </div>
+      <div class="card c-2 reveal late">
+        <div class="giant">40</div>
+        <div>
+          <h3 data-i18n="feat.free.t">Productos gratis.</h3>
+          <p data-i18n="feat.free.p">Para siempre. Sin tarjeta.</p>
+        </div>
+      </div>
+      <div class="card c-3 reveal">
+        <div class="cal" aria-hidden="true">
+          <i></i><i class="s1"></i><i class="s2"></i><i></i><i class="s3"></i><i class="s2"></i><i class="s1"></i>
+          <i class="s2"></i><i class="s3"></i><i class="s1"></i><i></i><i class="s2"></i><i class="s3"></i><i class="s3"></i>
+          <i class="s1"></i><i class="s2"></i><i></i><i class="s3"></i><i class="s2"></i><i class="s1"></i><i class="s2"></i>
+        </div>
+        <div>
+          <h3 data-i18n="feat.cal.t">Cada día, a la vista.</h3>
+          <p data-i18n="feat.cal.p">Mira cuánto vendiste cualquier día y anota lo importante.</p>
+        </div>
+      </div>
+      <div class="card c-3 green reveal late">
+        <span class="pro">PRO</span>
+        <div class="chat" aria-hidden="true">
+          <div class="bub me" data-i18n="feat.ai.q">¿Qué vendí más esta semana?</div>
+          <div class="bub" data-i18n="feat.ai.a">La salchipapa. Los viernes vendes el doble: prepárate.</div>
+        </div>
+        <div>
+          <h3 data-i18n="feat.ai.t">Pregúntale a la IA.</h3>
+          <p data-i18n="feat.ai.p">Recomendaciones con los datos de tu negocio.</p>
+        </div>
+      </div>
+      <div class="card c-2 reveal">
+        <div class="words" aria-hidden="true"><span>Hola<br>Hello<br>Olá<br>Bonjour<br>Hallo<br>Ciao<br>你好<br>こんにちは<br>Hola</span></div>
+        <div>
+          <h3 data-i18n="feat.lang.t">24 idiomas.</h3>
+          <p data-i18n="feat.lang.p">La app habla el tuyo.</p>
+        </div>
+      </div>
+      <div class="card c-2 reveal late">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="#16a34a"/></svg>
+        <div>
+          <h3 data-i18n="feat.data.t">Tus datos son tuyos.</h3>
+          <p data-i18n="feat.data.p">Tus ventas se guardan en tu computador.</p>
+        </div>
+      </div>
+      <div class="card c-2 reveal later">
+        <span class="pro">PRO</span>
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+        <div>
+          <h3 data-i18n="feat.csv.t">Exporta a Excel.</h3>
+          <p data-i18n="feat.csv.p">Lleva tus ventas a tu contador.</p>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- HOW IT WORKS -->
-<section class="how" id="how">
-  <div class="section-tag">Cómo funciona</div>
-  <h2 class="section-title">Del pedido al cobro en 4 pasos</h2>
-  <p class="section-sub" style="margin-bottom:48px">Así de simple es trabajar con Your Business todos los días.</p>
-  <div class="steps">
-    <div class="step"><div class="step-n">1</div><div class="step-t">Carga tus productos</div><p class="step-d">La primera vez, ingresa todos los productos de tu negocio con nombre y precio.</p></div>
-    <div class="step"><div class="step-n">2</div><div class="step-t">Arma la orden</div><p class="step-d">Elige los productos del catálogo o búscalos por nombre. Se suman al carrito automáticamente.</p></div>
-    <div class="step"><div class="step-n">3</div><div class="step-t">Confirma la venta</div><p class="step-d">Presiona "Confirmar venta". Se registra en el historial y aparece en el tablero.</p></div>
-    <div class="step"><div class="step-n">4</div><div class="step-t">Analiza resultados</div><p class="step-d">Revisa el Análisis IA para ver qué vendes, cuándo y qué mejorar. También en el Calendario.</p></div>
+<!-- HOW -->
+<section id="how" style="padding-top:40px">
+  <div class="wrap">
+    <h2 class="big reveal" data-i18n="how.title">Listo en minutos.</h2>
+    <div class="steps">
+      <div class="step reveal"><h3 data-i18n="how.1.t">Descarga</h3><p data-i18n="how.1.p">Instálalo en tu computador con Windows.</p></div>
+      <div class="step reveal late"><h3 data-i18n="how.2.t">Agrega tus productos</h3><p data-i18n="how.2.p">Nombre y precio. Nada más.</p></div>
+      <div class="step reveal later"><h3 data-i18n="how.3.t">Empieza a vender</h3><p data-i18n="how.3.p">Toca, cobra y listo.</p></div>
+    </div>
   </div>
 </section>
 
 <!-- PRICING -->
-<section id="pricing" style="padding:88px 24px;background:var(--gr50)">
-  <div style="max-width:960px;margin:0 auto">
-    <div style="text-align:center;margin-bottom:12px">
-      <span style="display:inline-block;background:var(--g100);color:var(--g800);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 14px;border-radius:999px">Precios</span>
-    </div>
-    <h2 style="text-align:center;font-size:clamp(1.6rem,3vw,2.4rem);font-weight:800;color:var(--gr900);margin-bottom:8px">Empieza gratis, crece cuando quieras</h2>
-    <p style="text-align:center;color:var(--gr500);margin-bottom:12px;max-width:520px;margin-left:auto;margin-right:auto">Sin tarjeta de crédito. Sin sorpresas. Actualiza solo si necesitas más.</p>
-
-    <!-- Period toggle -->
-    <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:40px">
-      <span id="lbl-monthly" style="font-size:14px;font-weight:600;color:var(--gr900)">Mensual</span>
-      <button id="period-toggle" onclick="togglePeriod()" style="position:relative;width:48px;height:26px;border-radius:999px;border:none;cursor:pointer;background:var(--g600);transition:background .2s">
-        <span id="toggle-knob" style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s"></span>
-      </button>
-      <span id="lbl-annual" style="font-size:14px;font-weight:600;color:var(--gr400)">Anual <span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:999px;font-weight:700">−20%</span></span>
+<section class="pricing" id="pricing">
+  <div class="wrap center">
+    <h2 class="big reveal" data-i18n="price.title">Empieza gratis.</h2>
+    <p class="sub reveal late" data-i18n="price.sub">Mejora tu plan solo cuando lo necesites.</p>
+    <div class="period reveal later" role="group" aria-label="Periodo de pago">
+      <button type="button" data-period="m" aria-pressed="true" data-i18n="price.monthly">Mensual</button>
+      <button type="button" data-period="y" aria-pressed="false"><span data-i18n="price.yearly">Anual</span> <small>−20%</small></button>
     </div>
 
-    <!-- Cards -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:stretch">
-
-      <!-- Gratis -->
-      <div style="background:#fff;border:2px solid var(--gr200);border-radius:20px;padding:32px 28px;display:flex;flex-direction:column;gap:20px">
-        <div>
-          <h3 style="font-size:18px;font-weight:700;color:var(--gr900);margin:0 0 8px">Gratis</h3>
-          <div style="display:flex;align-items:baseline;gap:4px">
-            <span style="font-size:32px;font-weight:800;color:var(--gr900)">$0</span>
-            <span style="font-size:14px;color:var(--gr400)">para siempre</span>
-          </div>
-        </div>
-        <ul style="list-style:none;padding:0;margin:0;flex:1;display:flex;flex-direction:column;gap:10px">
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span>Hasta 40 productos</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span>Ventas ilimitadas</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span>Historial del día</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span>Tablero de pedidos</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span>Calendario de ventas</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr400);text-decoration:line-through"><span style="font-size:15px">✗</span>Exportar CSV</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr400);text-decoration:line-through"><span style="font-size:15px">✗</span>Análisis IA</li>
+    <div class="plans">
+      <div class="plan reveal">
+        <h3 data-i18n="plan.free">Gratis</h3>
+        <div class="price">$0 <small data-i18n="price.forever">para siempre</small></div>
+        <div class="note"></div>
+        <ul>
+          <li data-i18n="li.40">Hasta 40 productos</li>
+          <li data-i18n="li.sales">Ventas ilimitadas</li>
+          <li data-i18n="li.board">Tablero y calendario</li>
+          <li class="no" data-i18n="li.csv">Exportar a Excel (CSV)</li>
+          <li class="no" data-i18n="li.ai">Chat y análisis con IA</li>
         </ul>
-        <a href="https://github.com/SMH295/your-business/releases/download/v1.2.7/Your-Business-Setup-1.2.7.exe" style="display:block;text-align:center;padding:12px;border:1.5px solid var(--gr200);border-radius:12px;font-size:14px;font-weight:600;color:var(--gr700);text-decoration:none;transition:border-color .2s" onmouseover="this.style.borderColor='var(--g400)'" onmouseout="this.style.borderColor='var(--gr200)'">Descargar gratis</a>
+        <a href="#download" class="btn btn-ghost" data-i18n="plan.freeCta">Descargar gratis</a>
       </div>
-
-      <!-- Pro -->
-      <div style="background:#fff;border:2.5px solid var(--g600);border-radius:20px;padding:32px 28px;display:flex;flex-direction:column;gap:20px;position:relative;box-shadow:0 8px 32px rgba(22,163,74,.15)">
-        <span style="position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--g600);color:#fff;font-size:11px;font-weight:700;padding:4px 16px;border-radius:999px;white-space:nowrap">MÁS POPULAR</span>
-        <div>
-          <h3 style="font-size:18px;font-weight:700;color:var(--gr900);margin:0 0 8px">Pro</h3>
-          <div style="display:flex;align-items:baseline;gap:4px">
-            <span id="pro-price" style="font-size:32px;font-weight:800;color:var(--gr900)">$19.900</span>
-            <span id="pro-period" style="font-size:14px;color:var(--gr400)">COP / mes</span>
-          </div>
-          <p id="pro-annual-note" style="font-size:12px;color:var(--g700);margin:4px 0 0;display:none">Facturado anual · $191.040 / año</p>
-        </div>
-        <ul style="list-style:none;padding:0;margin:0;flex:1;display:flex;flex-direction:column;gap:10px">
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span><strong>Productos ilimitados</strong></li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span>Ventas ilimitadas</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span>Historial completo</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span>Tablero de pedidos</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span>Calendario de ventas</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span><strong>Exportar CSV</strong></li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:var(--g600);font-weight:700;font-size:15px">✓</span><strong>Análisis IA</strong></li>
+      <div class="plan hl reveal late">
+        <div><span class="tag" data-i18n="plan.popular">MÁS POPULAR</span><h3>Pro</h3></div>
+        <div class="price"><span class="pp" data-m="$19.900" data-y="$15.920">$19.900</span> <small data-i18n="price.per">COP / mes</small></div>
+        <div class="note" data-y-es="Pago anual de $191.040" data-y-en="Billed yearly: $191,040"></div>
+        <ul>
+          <li data-i18n="li.unlimited">Productos ilimitados</li>
+          <li data-i18n="li.sales">Ventas ilimitadas</li>
+          <li data-i18n="li.board">Tablero y calendario</li>
+          <li data-i18n="li.csv">Exportar a Excel (CSV)</li>
+          <li data-i18n="li.ai">Chat y análisis con IA</li>
         </ul>
-        <a href="https://wa.me/573126270932?text=Quiero el plan Pro de Your Business" target="_blank" style="display:block;text-align:center;padding:13px;background:var(--g600);border-radius:12px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;transition:background .2s" onmouseover="this.style.background='var(--g700)'" onmouseout="this.style.background='var(--g600)'">Contratar Pro →</a>
+        <a href="https://wa.me/573126270932?text=Quiero%20el%20plan%20Pro%20de%20Your%20Business" target="_blank" rel="noopener" class="btn btn-g wa" data-wa="Pro" data-i18n="plan.buy">Quiero Pro</a>
       </div>
-
-      <!-- Negocios -->
-      <div style="background:#fff;border:2px solid #a78bfa;border-radius:20px;padding:32px 28px;display:flex;flex-direction:column;gap:20px">
-        <div>
-          <h3 style="font-size:18px;font-weight:700;color:var(--gr900);margin:0 0 8px">Negocios</h3>
-          <div style="display:flex;align-items:baseline;gap:4px">
-            <span id="neg-price" style="font-size:32px;font-weight:800;color:var(--gr900)">$49.900</span>
-            <span id="neg-period" style="font-size:14px;color:var(--gr400)">COP / mes</span>
-          </div>
-          <p id="neg-annual-note" style="font-size:12px;color:#7c3aed;margin:4px 0 0;display:none">Facturado anual · $479.040 / año</p>
-        </div>
-        <ul style="list-style:none;padding:0;margin:0;flex:1;display:flex;flex-direction:column;gap:10px">
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:#7c3aed;font-weight:700;font-size:15px">✓</span>Todo lo de Pro</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:#7c3aed;font-weight:700;font-size:15px">✓</span><strong>Informes avanzados</strong></li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:#7c3aed;font-weight:700;font-size:15px">✓</span>Soporte prioritario</li>
-          <li style="display:flex;align-items:center;gap:9px;font-size:14px;color:var(--gr700)"><span style="color:#7c3aed;font-weight:700;font-size:15px">✓</span>Múltiples dispositivos</li>
+      <div class="plan reveal later">
+        <h3 data-i18n="plan.biz">Negocios</h3>
+        <div class="price"><span class="pp" data-m="$49.900" data-y="$39.920">$49.900</span> <small data-i18n="price.per">COP / mes</small></div>
+        <div class="note" data-y-es="Pago anual de $479.040" data-y-en="Billed yearly: $479,040"></div>
+        <ul>
+          <li data-i18n="li.allPro">Todo lo de Pro</li>
+          <li data-i18n="li.support">Soporte prioritario</li>
         </ul>
-        <a href="https://wa.me/573126270932?text=Quiero el plan Negocios de Your Business" target="_blank" style="display:block;text-align:center;padding:13px;background:#7c3aed;border-radius:12px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;transition:background .2s" onmouseover="this.style.background='#6d28d9'" onmouseout="this.style.background='#7c3aed'">Contratar Negocios →</a>
-      </div>
-
-    </div><!-- /cards -->
-
-    <!-- FAQ -->
-    <div style="margin-top:56px;max-width:680px;margin-left:auto;margin-right:auto">
-      <h3 style="text-align:center;font-size:20px;font-weight:700;color:var(--gr900);margin-bottom:28px">Preguntas frecuentes</h3>
-      <div style="display:flex;flex-direction:column;gap:0">
-        <details style="border-top:1px solid var(--gr200);padding:18px 0">
-          <summary style="font-size:15px;font-weight:600;color:var(--gr800);cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center">¿Cómo activo mi plan pagado? <span>＋</span></summary>
-          <p style="font-size:14px;color:var(--gr600);margin:12px 0 0;line-height:1.7">Cuando contratas, te enviamos una clave de licencia por WhatsApp. En la app, ve a <strong>Mi Plan → Activar licencia</strong> y pega la clave. Listo, acceso inmediato sin internet.</p>
-        </details>
-        <details style="border-top:1px solid var(--gr200);padding:18px 0">
-          <summary style="font-size:15px;font-weight:600;color:var(--gr800);cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center">¿Funciona sin internet? <span>＋</span></summary>
-          <p style="font-size:14px;color:var(--gr600);margin:12px 0 0;line-height:1.7">Sí. Solo necesitas internet para crear tu cuenta e iniciar sesión la primera vez. Después puedes vender, ver el historial y usar el Tablero sin conexión, y la licencia también se verifica sin internet.</p>
-        </details>
-        <details style="border-top:1px solid var(--gr200);padding:18px 0">
-          <summary style="font-size:15px;font-weight:600;color:var(--gr800);cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center">¿Qué pasa si cancelo mi suscripción? <span>＋</span></summary>
-          <p style="font-size:14px;color:var(--gr600);margin:12px 0 0;line-height:1.7">Vuelves al plan Gratis automáticamente. Tus ventas e historial están guardados. Solo pierdes las funciones de pago (exportar, IA, informes).</p>
-        </details>
-        <details style="border-top:1px solid var(--gr200);border-bottom:1px solid var(--gr200);padding:18px 0">
-          <summary style="font-size:15px;font-weight:600;color:var(--gr800);cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center">¿Hay período de prueba? <span>＋</span></summary>
-          <p style="font-size:14px;color:var(--gr600);margin:12px 0 0;line-height:1.7">El plan Gratis es permanente — puedes usarlo para siempre sin pagar. Si quieres Pro o Negocios, escríbenos y te damos 7 días de prueba.</p>
-        </details>
+        <a href="https://wa.me/573126270932?text=Quiero%20el%20plan%20Negocios%20de%20Your%20Business" target="_blank" rel="noopener" class="btn btn-ghost wa" data-wa="Negocios" data-i18n="plan.buyBiz">Quiero Negocios</a>
       </div>
     </div>
 
+    <div class="faq">
+      <details class="reveal"><summary data-i18n="faq.1.q">¿Cómo activo un plan de pago?</summary><p data-i18n="faq.1.a">Escríbenos por WhatsApp, te enviamos una clave y la pegas en Mi Plan → Activar licencia.</p></details>
+      <details class="reveal"><summary data-i18n="faq.2.q">¿Necesito internet?</summary><p data-i18n="faq.2.a">Solo para crear tu cuenta e iniciar sesión. Después vendes sin conexión.</p></details>
+      <details class="reveal"><summary data-i18n="faq.3.q">¿Y si cancelo?</summary><p data-i18n="faq.3.a">Vuelves al plan Gratis y conservas todas tus ventas. Tienes 5 días hábiles para arrepentirte de la compra.</p></details>
+      <details class="reveal"><summary data-i18n="faq.4.q">¿Puedo probar Pro?</summary><p data-i18n="faq.4.a">Sí. Escríbenos y te damos 7 días de prueba.</p></details>
+    </div>
   </div>
 </section>
 
 <!-- DOWNLOAD -->
 <section class="dl" id="download">
-  <img src="logo-icon.png" alt="Your Business" class="dl-logo">
-  <h2>Descarga Your Business gratis</h2>
-  <p>Sin costo, sin suscripción. Crea tu cuenta y empieza a usarlo en minutos.</p>
-  <a href="https://github.com/SMH295/your-business/releases/download/v1.2.7/Your-Business-Setup-1.2.7.exe" class="btn btn-primary" style="font-size:16px;padding:16px 36px">
-    ⬇ Descargar para Windows — v1.2.7
-  </a>
-  <div class="reqs">
-    <div class="req"><div class="req-dot"></div>Windows 10 / 11</div>
-    <div class="req"><div class="req-dot"></div>64-bit</div>
-    <div class="req"><div class="req-dot"></div>~80 MB</div>
-    <div class="req"><div class="req-dot"></div>Internet solo para iniciar sesión</div>
+  <div class="wrap">
+    <img class="dl-logo reveal" src="logo-icon.png" alt="Your Business">
+    <h2 class="big reveal late" data-i18n="dl.title">Tu negocio, en orden.</h2>
+    <p class="sub reveal later" data-i18n="dl.sub">Descárgalo gratis y empieza a vender hoy.</p>
+    <div class="reveal later" style="margin-top:34px">
+      <a href="https://github.com/SMH295/your-business/releases/download/v1.2.7/Your-Business-Setup-1.2.7.exe" class="btn btn-g" data-i18n="dl.cta">Descargar para Windows</a>
+    </div>
+    <div class="chips"><span>Windows 10 / 11</span><span>64-bit</span><span>v1.2.7</span></div>
+    <p class="smart" data-i18n-html="dl.smart">Si Windows muestra «Windows protegió su PC», toca <strong>Más información</strong> y luego <strong>Ejecutar de todos modos</strong>.</p>
   </div>
-  <p class="dl-note">Al instalar, Windows puede mostrar «Windows protegió su PC», porque el instalador todavía no tiene firma digital. Para continuar, elige <strong>Más información</strong> y luego <strong>Ejecutar de todos modos</strong>.</p>
 </section>
+</main>
 
 <footer>
-  <p><strong>Your Business</strong> · Sistema POS para tu negocio</p>
-  <p style="margin-top:6px">Versión 1.2.7 · Gratis para siempre</p>
-  <p style="margin-top:6px"><a href="privacidad" style="color:rgba(255,255,255,.7)">Privacidad</a> · <a href="terminos" style="color:rgba(255,255,255,.7)">Términos de uso</a> · <a href="mailto:soporte@yourbusinesspos.com" style="color:rgba(255,255,255,.7)">soporte@yourbusinesspos.com</a></p>
+  <div class="wrap">
+    <span data-i18n="foot.made">© 2026 Your Business · Hecho en Cali, Colombia</span>
+    <nav aria-label="Legal">
+      <a href="privacidad" data-i18n="foot.privacy">Privacidad</a>
+      <a href="terminos" data-i18n="foot.terms">Términos de uso</a>
+      <a href="mailto:soporte@yourbusinesspos.com">soporte@yourbusinesspos.com</a>
+      <a href="https://wa.me/573126270932" target="_blank" rel="noopener">WhatsApp</a>
+    </nav>
+  </div>
 </footer>
 
 <script>
-function toggleNav(force) {
-  const links = document.getElementById('navLinks')
-  const btn = document.getElementById('navToggle')
-  const open = typeof force === 'boolean' ? force : !links.classList.contains('open')
-  links.classList.toggle('open', open)
-  btn.setAttribute('aria-expanded', String(open))
-  btn.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú')
-  btn.textContent = open ? '✕' : '☰'
-}
-document.querySelectorAll('#navLinks a').forEach(a => a.addEventListener('click', () => toggleNav(false)))
-const PRODUCTS = [
-  {id:1,name:'Hamburguesa clásica',price:18000},
-  {id:2,name:'Papas fritas',price:7000},
-  {id:3,name:'Gaseosa 400 ml',price:4000},
-  {id:4,name:'Combo familiar',price:55000},
-  {id:5,name:'Perro caliente',price:12000},
-  {id:6,name:'Salchipapa',price:15000},
-]
-const fmt = n => '$' + Number(n).toLocaleString('es-CO')
+const I18N = {
+  es: {},
+  en: {
+    'nav.features': 'Features', 'nav.how': 'How it works', 'nav.pricing': 'Pricing', 'nav.download': 'Download',
+    'hero.eyebrow': 'Point of sale for Windows',
+    'hero.title': 'Sell more.<br><span class="soft">Stress less.</span>',
+    'hero.lead': 'Ring up sales in seconds, keep orders organized and see how your business is doing. Even when the internet goes down.',
+    'hero.cta': 'Download free', 'hero.prices': 'See pricing', 'hero.fine': 'Free up to 40 products · No card needed',
+    'app.biz': 'Your business', 'app.bizname': 'My Burger Joint', 'app.sales': 'Sales', 'app.products': 'Products', 'app.history': 'History',
+    'app.board': 'Board', 'app.calendar': 'Calendar', 'app.ai': 'AI Insights', 'app.cart': 'Cart', 'app.total': 'Total', 'app.pay': 'Confirm sale',
+    'board.kicker': 'Order board', 'board.title': 'From the counter to the kitchen.<br>No paper slips.',
+    'board.sub': 'Every sale shows up on the board. Mark it ready when it goes out.',
+    'feat.kicker': 'All in one place', 'feat.title': 'Built for the everyday<br>of your business.',
+    'feat.offline.t': 'Works offline.', 'feat.offline.p': 'If the connection drops, you keep selling like nothing happened.',
+    'feat.free.t': 'Free products.', 'feat.free.p': 'Forever. No card.',
+    'feat.cal.t': 'Every day, at a glance.', 'feat.cal.p': 'See what you sold on any day and jot down what matters.',
+    'feat.ai.q': 'What sold best this week?', 'feat.ai.a': 'Salchipapa. You sell twice as much on Fridays: get ready.',
+    'feat.ai.t': 'Ask the AI.', 'feat.ai.p': 'Advice based on your own sales.',
+    'feat.lang.t': '24 languages.', 'feat.lang.p': 'The app speaks yours.',
+    'feat.data.t': 'Your data is yours.', 'feat.data.p': 'Your sales are stored on your computer.',
+    'feat.csv.t': 'Export to Excel.', 'feat.csv.p': 'Hand your sales to your accountant.',
+    'how.title': 'Ready in minutes.', 'how.1.t': 'Download', 'how.1.p': 'Install it on your Windows computer.',
+    'how.2.t': 'Add your products', 'how.2.p': 'Name and price. That’s it.', 'how.3.t': 'Start selling', 'how.3.p': 'Tap, charge, done.',
+    'price.title': 'Start free.', 'price.sub': 'Upgrade only when you need to.', 'price.monthly': 'Monthly', 'price.yearly': 'Yearly',
+    'price.forever': 'forever', 'price.per': 'COP / month',
+    'plan.free': 'Free', 'plan.biz': 'Business', 'plan.popular': 'MOST POPULAR', 'plan.freeCta': 'Download free',
+    'plan.buy': 'Get Pro', 'plan.buyBiz': 'Get Business',
+    'li.40': 'Up to 40 products', 'li.sales': 'Unlimited sales', 'li.board': 'Order board and calendar', 'li.csv': 'Export to Excel (CSV)',
+    'li.ai': 'AI chat and insights', 'li.unlimited': 'Unlimited products', 'li.allPro': 'Everything in Pro', 'li.support': 'Priority support',
+    'faq.1.q': 'How do I activate a paid plan?', 'faq.1.a': 'Message us on WhatsApp, we send you a key and you paste it in My Plan → Activate license.',
+    'faq.2.q': 'Do I need internet?', 'faq.2.a': 'Only to create your account and sign in. After that you sell offline.',
+    'faq.3.q': 'What if I cancel?', 'faq.3.a': 'You go back to the Free plan and keep all your sales. You have 5 business days to change your mind after buying.',
+    'faq.4.q': 'Can I try Pro?', 'faq.4.a': 'Yes. Message us and we’ll give you a 7-day trial.',
+    'dl.title': 'Your business, in order.', 'dl.sub': 'Download it free and start selling today.', 'dl.cta': 'Download for Windows',
+    'dl.smart': 'If Windows shows “Windows protected your PC”, click <strong>More info</strong> and then <strong>Run anyway</strong>.',
+    'foot.made': '© 2026 Your Business · Made in Cali, Colombia', 'foot.privacy': 'Privacy (Spanish)', 'foot.terms': 'Terms of use (Spanish)',
+  },
+};
+const PRODUCTS = {
+  es: [['Hamburguesa clásica', 18000], ['Salchipapa', 15000], ['Perro caliente', 12000], ['Papas fritas', 7000], ['Gaseosa 400 ml', 4000], ['Combo familiar', 55000]],
+  en: [['Classic burger', 18000], ['Salchipapa', 15000], ['Hot dog', 12000], ['French fries', 7000], ['Soda 400 ml', 4000], ['Family combo', 55000]],
+};
+const ORDERS = {
+  es: [['Pedido #12', 'Hamburguesa ×2<br>Gaseosa ×2'], ['Pedido #13', 'Salchipapa ×1<br>Papas ×1'], ['Pedido #14', 'Combo familiar ×1']],
+  en: [['Order #12', 'Burger ×2<br>Soda ×2'], ['Order #13', 'Salchipapa ×1<br>Fries ×1'], ['Order #14', 'Family combo ×1']],
+};
+const STATUS = { es: ['En preparación', 'Listo'], en: ['Preparing', 'Ready'] };
+const TOAST = { es: n => `✓ Venta #${n} registrada`, en: n => `✓ Sale #${n} saved` };
+const WA = { es: p => `Quiero el plan ${p} de Your Business`, en: p => `I want the ${p} plan of Your Business` };
 
-let cart = []
-let orders = [
-  {id:1,num:1,items:'Hamburguesa clásica ×1, Gaseosa 400 ml ×1',total:22000},
-  {id:2,num:2,items:'Combo familiar ×1',total:55000},
-  {id:3,num:3,items:'Salchipapa ×1, Papas fritas ×1',total:22000},
-]
-let nextNum = 4
-let boardOrders = [
-  {id:1,num:2,items:'Combo familiar ×1',done:false},
-  {id:2,num:3,items:'Salchipapa ×1, Papas fritas ×1',done:false},
-]
-let dark = false
-let calYear = new Date().getFullYear()
-let calMonth = new Date().getMonth()
-let calSel = null
-let calNotes = {}
-const SALES_DAYS = {
-  [todayStr(-3)]: {total:420000,count:8,orders:[{num:1,items:'Combo familiar ×2',total:110000},{num:2,items:'Hamburguesa ×3',total:54000}]},
-  [todayStr(-1)]: {total:610000,count:12,orders:[{num:1,items:'Hamburguesa ×4, Gaseosa ×3',total:84000},{num:2,items:'Combo familiar ×1, Papas ×2',total:69000}]},
-  [todayStr(0)]:  null,
-}
+// Spanish copy lives only in the HTML; read it once so switching back works.
+document.querySelectorAll('[data-i18n]').forEach(el => { I18N.es[el.dataset.i18n] ??= el.textContent; });
+document.querySelectorAll('[data-i18n-html]').forEach(el => { I18N.es[el.dataset.i18nHtml] ??= el.innerHTML; });
 
-function todayStr(offset=0) {
-  const d = new Date(); d.setDate(d.getDate()+offset)
-  return d.toISOString().slice(0,10)
-}
+let lang = 'es', period = 'm';
+const money = n => '$' + n.toLocaleString(lang === 'es' ? 'es-CO' : 'en-US');
 
-// ── TAB SWITCHING ──
-function switchTab(tab) {
-  document.querySelectorAll('.tp').forEach(p => p.classList.remove('on'))
-  document.querySelectorAll('.ni').forEach(b => b.classList.remove('on'))
-  document.getElementById('tp-'+tab).classList.add('on')
-  document.querySelectorAll('.ni').forEach(b => {
-    if(b.getAttribute('onclick') === `switchTab('${tab}')`) b.classList.add('on')
-  })
-  if(tab==='history') renderHistory()
-  if(tab==='board') renderBoard()
-  if(tab==='calendar') renderCalendar()
-  if(tab==='products') renderProductTable()
-  if(tab==='ai') updateAI()
+function setLang(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = I18N[l][el.dataset.i18n] ?? I18N.es[el.dataset.i18n]; });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = I18N[l][el.dataset.i18nHtml] ?? I18N.es[el.dataset.i18nHtml]; });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+  document.querySelectorAll('.wa').forEach(a => { a.href = 'https://wa.me/573126270932?text=' + encodeURIComponent(WA[l](a.dataset.wa)); });
+  try { localStorage.setItem('yb-lang', l); } catch {}
+  setPeriod(period); renderTiles(); renderBoard();
 }
+function setPeriod(p) {
+  period = p;
+  document.querySelectorAll('[data-period]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.period === p)));
+  document.querySelectorAll('.pp').forEach(el => { el.textContent = p === 'y' ? el.dataset.y : el.dataset.m; });
+  document.querySelectorAll('.note[data-y-es]').forEach(el => { el.textContent = p === 'y' ? (lang === 'es' ? el.dataset.yEs : el.dataset.yEn) : ''; });
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+document.querySelectorAll('[data-period]').forEach(b => b.addEventListener('click', () => setPeriod(b.dataset.period)));
 
-// ── PRODUCTS ──
-function renderProductGrid() {
-  const g = document.getElementById('productGrid')
-  g.innerHTML = PRODUCTS.map(p => {
-    const inCart = cart.find(c=>c.id===p.id)
-    return `<div class="pc${inCart?' sel':''}" onclick="addToCart(${p.id})">
-      <div class="pn">${p.name}</div>
-      <div class="pp">${fmt(p.price)}</div>
-    </div>`
-  }).join('')
+/* ---- Live demo inside the app window ---- */
+const tilesEl = document.getElementById('tiles'), linesEl = document.getElementById('lines');
+const totalEl = document.getElementById('total'), payEl = document.getElementById('pay'), toastEl = document.getElementById('toast');
+function renderTiles() {
+  tilesEl.innerHTML = PRODUCTS[lang].map(([n, p]) => `<div class="tile"><b>${n}</b><em>${money(p)}</em></div>`).join('');
+  linesEl.innerHTML = ''; totalEl.textContent = money(0);
 }
-renderProductGrid()
-
-function renderProductTable() {
-  document.getElementById('productTable').innerHTML = PRODUCTS.map(p=>`
-    <div style="display:grid;grid-template-columns:1fr auto auto;border-bottom:1px solid var(--gr100);align-items:center">
-      <div style="padding:7px 12px;font-size:11.5px;color:var(--gr800);font-weight:500">${p.name}</div>
-      <div style="padding:7px 12px;font-size:11.5px;font-weight:700;color:var(--g600)">${fmt(p.price)}</div>
-      <div style="padding:7px 12px;display:flex;gap:5px">
-        <button style="font-size:10px;padding:3px 8px;border:1px solid var(--gr200);border-radius:5px;background:var(--gr50);cursor:pointer;color:var(--gr600)">Editar</button>
-      </div>
-    </div>`).join('')
-}
-
-// ── CART ──
-function addToCart(id) {
-  const p = PRODUCTS.find(x=>x.id===id)
-  const ex = cart.find(x=>x.id===id)
-  if(ex) ex.qty++
-  else cart.push({...p,qty:1})
-  renderCart()
-  renderProductGrid()
-}
-function changeQty(id,delta) {
-  const idx = cart.findIndex(x=>x.id===id)
-  if(idx<0) return
-  cart[idx].qty += delta
-  if(cart[idx].qty<=0) cart.splice(idx,1)
-  renderCart()
-  renderProductGrid()
-}
-function renderCart() {
-  const list = document.getElementById('cartItems')
-  const btn = document.getElementById('checkoutBtn')
-  const badge = document.getElementById('okBadge')
-  badge.classList.remove('show')
-  if(!cart.length) { list.innerHTML='<div class="ce">Selecciona productos</div>'; btn.disabled=true; document.getElementById('cartTotal').textContent='$0'; return }
-  list.innerHTML = cart.map(c=>`
-    <div class="ci">
-      <span class="ci-name">${c.name}</span>
-      <div class="ci-ctrl">
-        <button class="qb" onclick="changeQty(${c.id},-1)">−</button>
-        <span class="cq">${c.qty}</span>
-        <button class="qb" onclick="changeQty(${c.id},1)">+</button>
-      </div>
-    </div>`).join('')
-  const total = cart.reduce((s,c)=>s+c.price*c.qty,0)
-  document.getElementById('cartTotal').textContent = fmt(total)
-  btn.disabled = false
-}
-function checkout() {
-  if(!cart.length) return
-  const total = cart.reduce((s,c)=>s+c.price*c.qty,0)
-  const items = cart.map(c=>`${c.name} ×${c.qty}`).join(', ')
-  const order = {id:Date.now(),num:nextNum++,items,total}
-  orders.push(order)
-  boardOrders.push({id:Date.now(),num:order.num,items,done:false})
-  const badge = document.getElementById('okBadge')
-  document.getElementById('okNum').textContent = order.num
-  badge.classList.add('show')
-  cart=[]
-  renderCart()
-  renderProductGrid()
-  updateAI()
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let saleNo = 41;
+async function demo() {
+  const picks = [[0, 2], [1, 1], [4, 2]];
+  for (;;) {
+    let total = 0; linesEl.innerHTML = ''; totalEl.textContent = money(0);
+    await wait(900);
+    for (const [i, q] of picks) {
+      const tile = tilesEl.children[i]; const [name, price] = PRODUCTS[lang][i];
+      tile.classList.add('tap'); await wait(260); tile.classList.remove('tap');
+      const row = document.createElement('div'); row.className = 'line';
+      row.innerHTML = `<span>${name} ×${q}</span><span>${money(price * q)}</span>`;
+      linesEl.appendChild(row);
+      const from = total; total += price * q;
+      for (let k = 1; k <= 12; k++) { totalEl.textContent = money(Math.round(from + (total - from) * k / 12)); await wait(22); }
+      await wait(650);
+    }
+    payEl.classList.add('tap'); await wait(220); payEl.classList.remove('tap');
+    toastEl.textContent = TOAST[lang](++saleNo); toastEl.classList.add('show');
+    await wait(1900); toastEl.classList.remove('show'); await wait(500);
+  }
 }
 
-// ── HISTORY ──
-function renderHistory() {
-  const tbody = document.getElementById('histBody')
-  const total = orders.reduce((s,o)=>s+o.total,0)
-  document.getElementById('histTotal').textContent = fmt(total)
-  document.getElementById('histCount').textContent = orders.length
-  tbody.innerHTML = orders.map(o=>`<tr>
-    <td class="ot-num">#${o.num}</td>
-    <td style="font-size:10.5px;color:var(--gr500);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.items}</td>
-    <td class="ot-tot">${fmt(o.total)}</td>
-  </tr>`).join('')
-}
-
-// ── BOARD ──
+/* ---- Order board ---- */
+const boardEl = document.getElementById('board');
 function renderBoard() {
-  const bc = document.getElementById('boardCards')
-  if(!boardOrders.length){bc.innerHTML='<div class="board-empty" style="padding:40px;text-align:center;color:var(--gr400);font-size:12px;width:100%">Sin pedidos pendientes</div>';return}
-  bc.innerHTML = boardOrders.map(b=>`
-    <div class="bcard${b.done?' done':''}">
-      <div class="bcard-num">Orden #${b.num}</div>
-      <div class="bcard-items">${b.items}</div>
-      <button class="bdone" onclick="markDone(${b.id})" ${b.done?'disabled':''}>
-        ${b.done?'✓ Listo':'Marcar como listo'}
-      </button>
-    </div>`).join('')
+  boardEl.innerHTML = ORDERS[lang].map(([t, items], i) =>
+    `<div class="ticket" style="--r:${[-3, 2, -1.5][i]}deg"><h6>${t}</h6><p>${items}</p><span class="st">${STATUS[lang][0]}</span></div>`).join('');
 }
-function markDone(id) {
-  const o = boardOrders.find(b=>b.id===id)
-  if(o) { o.done=true; renderBoard() }
-}
-
-// ── AI ──
-function updateAI() {
-  const total = orders.reduce((s,o)=>s+o.total,0)
-  document.getElementById('aiTotalHoy').textContent = fmt(total)
-  document.getElementById('aiCount').textContent = orders.length
-}
-
-// ── CALENDAR ──
-const MONTHS_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
-const DAYS_ES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
-
-function renderCalendar() {
-  const now = new Date()
-  document.getElementById('calMonthLabel').textContent = `${MONTHS_ES[calMonth]} ${calYear}`
-  document.getElementById('calSumLabel').textContent = `${MONTHS_ES[calMonth]} ${calYear}`
-
-  const dh = document.getElementById('calDayNames')
-  dh.innerHTML = DAYS_ES.map(d=>`<div class="cal-dn">${d}</div>`).join('')
-
-  const firstDay = new Date(calYear,calMonth,1).getDay()
-  const daysInMonth = new Date(calYear,calMonth+1,0).getDate()
-  const todayFull = now.toISOString().slice(0,10)
-
-  let monthTotal=0, monthOrders=0, monthDays=0
-  const cells = []
-  for(let i=0;i<firstDay;i++) cells.push('<div></div>')
-  for(let d=1;d<=daysInMonth;d++) {
-    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`
-    const data = SALES_DAYS[ds] || (ds===todayStr(0) && orders.length ? {total:orders.reduce((s,o)=>s+o.total,0),count:orders.length,orders} : null)
-    if(data) { monthTotal+=data.total; monthOrders+=data.count; monthDays++ }
-    const isToday = ds===todayFull
-    const isSel = ds===calSel
-    const hasDot = !!data
-    cells.push(`<button class="cd${isToday?' today':''}${isSel?' sel':''}" onclick="calSelect('${ds}')">
-      ${d}${hasDot?`<span class="cd-dot"></span>`:''}
-    </button>`)
+async function boardLoop() {
+  for (;;) {
+    await wait(2600);
+    for (const t of boardEl.children) {
+      t.classList.add('done'); t.querySelector('.st').textContent = STATUS[lang][1];
+      await wait(1400);
+    }
+    await wait(1600);
+    for (const t of boardEl.children) { t.classList.remove('done'); t.querySelector('.st').textContent = STATUS[lang][0]; }
   }
-  document.getElementById('calDays').innerHTML = cells.join('')
-  document.getElementById('calSumTotal').textContent = fmt(monthTotal)
-  document.getElementById('calSumOrders').textContent = monthOrders
-  document.getElementById('calSumDays').textContent = monthDays
-
-  if(calSel) renderCalDetail()
 }
 
-function calSelect(ds) {
-  calSel = ds
-  renderCalendar()
-  renderCalDetail()
-}
+/* ---- Scroll effects ---- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-function renderCalDetail() {
-  const dp = document.getElementById('calDetail')
-  const todayFull = new Date().toISOString().slice(0,10)
-  const data = SALES_DAYS[calSel] || (calSel===todayStr(0) && orders.length ? {total:orders.reduce((s,o)=>s+o.total,0),count:orders.length,orders:orders.map(o=>({num:o.num,items:o.items,total:o.total}))} : null)
-  const dateLabel = new Date(calSel+'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
-  const isToday = calSel===todayFull
-
-  dp.innerHTML = `
-    <div class="cal-dh2">${dateLabel}${isToday?' <span style="font-size:10px;background:var(--g50);color:var(--g600);padding:2px 8px;border-radius:999px;font-weight:600">Hoy</span>':''}</div>
-    <div class="cal-ds">
-      <div class="cal-sb"><div class="cal-slbl">Total vendido</div><div class="cal-sval">${data?fmt(data.total):'$0'}</div></div>
-      <div class="cal-sb"><div class="cal-slbl">Órdenes</div><div class="cal-sval dk">${data?data.count:0}</div></div>
-    </div>
-    <div class="cal-ob">
-      <div class="cal-ot">Órdenes del día</div>
-      ${data&&data.orders.length ? data.orders.map(o=>`
-        <div class="cal-or">
-          <span style="font-weight:600">#${o.num}</span>
-          <span style="color:var(--gr500);font-size:10px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.items}</span>
-          <span style="font-weight:700;color:var(--g600)">${fmt(o.total)}</span>
-        </div>`).join('') : '<div style="padding:12px;text-align:center;font-size:11px;color:var(--gr400)">Sin ventas este día</div>'}
-    </div>
-    <div class="cal-nb">
-      <div class="cal-nt">Notas</div>
-      <textarea class="cal-ni" rows="3" placeholder="Anota algo sobre este día..." oninput="calNotes['${calSel}']=this.value">${calNotes[calSel]||''}</textarea>
-    </div>`
-}
-
-function calPrev() {
-  if(calMonth===0){calMonth=11;calYear--} else calMonth--
-  calSel=null; renderCalendar()
-  document.getElementById('calDetail').innerHTML='<div class="cal-emp"><span style="font-size:28px">📅</span><span>Selecciona un día</span></div>'
-}
-function calNext() {
-  if(calMonth===11){calMonth=0;calYear++} else calMonth++
-  calSel=null; renderCalendar()
-  document.getElementById('calDetail').innerHTML='<div class="cal-emp"><span style="font-size:28px">📅</span><span>Selecciona un día</span></div>'
-}
-
-// ── DARK MODE ──
-function toggleDark() {
-  dark=!dark
-  document.getElementById('appWindow').classList.toggle('dark',dark)
-  document.getElementById('darkToggle').classList.toggle('on',dark)
-}
-
-// ── LANG CHANGE (demo only) ──
-function demoLangChange(val) {
-  const labels = {
-    '🌐 Español':['🛒 Ventas','📦 Productos','📋 Historial','📌 Tablero','✨ Análisis IA','📅 Calendario','⚙️ Configuración'],
-    '🇺🇸 English':['🛒 Sales','📦 Products','📋 History','📌 Board','✨ AI Analysis','📅 Calendar','⚙️ Settings'],
-    '🇧🇷 Português':['🛒 Vendas','📦 Produtos','📋 Histórico','📌 Quadro','✨ Análise IA','📅 Calendário','⚙️ Configurações'],
-    '🇫🇷 Français':['🛒 Ventes','📦 Produits','📋 Historique','📌 Tableau','✨ Analyse IA','📅 Calendrier','⚙️ Paramètres'],
-    '🇩🇪 Deutsch':['🛒 Verkauf','📦 Produkte','📋 Verlauf','📌 Tafel','✨ KI-Analyse','📅 Kalender','⚙️ Einstellungen'],
-    '🇮🇹 Italiano':['🛒 Vendite','📦 Prodotti','📋 Cronologia','📌 Bacheca','✨ Analisi IA','📅 Calendario','⚙️ Impostazioni'],
-    '🇨🇳 中文':['🛒 销售','📦 产品','📋 历史','📌 看板','✨ AI分析','📅 日历','⚙️ 设置'],
-    '🇯🇵 日本語':['🛒 販売','📦 製品','📋 履歴','📌 ボード','✨ AI分析','📅 カレンダー','⚙️ 設定'],
-    '🇸🇦 العربية':['🛒 مبيعات','📦 منتجات','📋 السجل','📌 اللوحة','✨ تحليل ذكاء','📅 التقويم','⚙️ الإعدادات'],
+const device = document.getElementById('device'), nav = document.getElementById('nav');
+const darkSections = [...document.querySelectorAll('.night, .dl, footer')];
+let ticking = false;
+function onScroll() {
+  ticking = false;
+  if (!reduce) {
+    const p = Math.min(1, Math.max(0, scrollY / 420));
+    device.style.setProperty('--tilt', (22 * (1 - p)).toFixed(2) + 'deg');
+    device.style.setProperty('--scale', (.9 + .1 * p).toFixed(3));
   }
-  const tabs = labels[val]
-  if(!tabs) return
-  document.querySelectorAll('.ni').forEach((btn,i)=>{ if(tabs[i]) btn.textContent=tabs[i] })
+  nav.classList.toggle('dark', darkSections.some(s => { const r = s.getBoundingClientRect(); return r.top <= 26 && r.bottom >= 26; }));
 }
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
 
-// Pricing toggle
-let _annual = false
-function togglePeriod() {
-  _annual = !_annual
-  const knob = document.getElementById('toggle-knob')
-  const lblM = document.getElementById('lbl-monthly')
-  const lblA = document.getElementById('lbl-annual')
-  if (knob) knob.style.transform = _annual ? 'translateX(22px)' : 'translateX(0)'
-  if (lblM) lblM.style.color = _annual ? 'var(--gr400)' : 'var(--gr900)'
-  if (lblA) lblA.style.color = _annual ? 'var(--gr900)' : 'var(--gr400)'
-  const proPrice  = document.getElementById('pro-price')
-  const proNote   = document.getElementById('pro-annual-note')
-  const proPeriod = document.getElementById('pro-period')
-  const negPrice  = document.getElementById('neg-price')
-  const negNote   = document.getElementById('neg-annual-note')
-  const negPeriod = document.getElementById('neg-period')
-  if (proPrice)  proPrice.textContent  = _annual ? '$15.920' : '$19.900'
-  if (proPeriod) proPeriod.textContent = _annual ? 'COP / mes' : 'COP / mes'
-  if (proNote)   proNote.style.display = _annual ? 'block' : 'none'
-  if (negPrice)  negPrice.textContent  = _annual ? '$39.920' : '$49.900'
-  if (negPeriod) negPeriod.textContent = _annual ? 'COP / mes' : 'COP / mes'
-  if (negNote)   negNote.style.display = _annual ? 'block' : 'none'
-}
+let saved = null; try { saved = localStorage.getItem('yb-lang'); } catch {}
+const browserEs = (navigator.languages || [navigator.language || 'es']).some(l => /^es\b/i.test(l));
+setLang(saved === 'en' || saved === 'es' ? saved : (browserEs ? 'es' : 'en'));
+onScroll();
+if (!reduce) { demo(); boardLoop(); }
 </script>
 </body>
 </html>
