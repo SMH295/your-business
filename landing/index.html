@@ -73,7 +73,7 @@
     @keyframes rise { to { opacity: 1; transform: none; } }
 
     /* ---------- PRODUCT MOCKUP ---------- */
-    .stage { perspective: 1600px; margin: 70px auto 0; max-width: 1000px; padding: 0 24px; }
+    .stage { perspective: 1600px; margin: 70px auto 0; max-width: 1000px; padding: 0 24px; text-align: center; }
     .device { --tilt: 22deg; --scale: .9; transform: rotateX(var(--tilt)) scale(var(--scale)); transform-origin: 50% 0; border-radius: 16px; background: #fff; box-shadow: 0 50px 100px -30px rgba(11,61,32,.35), 0 0 0 1px rgba(0,0,0,.06); overflow: hidden; text-align: left; }
     .chrome { height: 36px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: #f3f4f3; border-bottom: 1px solid var(--line); }
     .chrome i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; } .chrome i:nth-child(2) { background: #febc2e; } .chrome i:nth-child(3) { background: #28c840; }
@@ -101,6 +101,9 @@
     .pay { background: var(--g); color: #fff; text-align: center; border-radius: 10px; padding: 10px; font-weight: 600; transition: transform .2s, background .2s; }
     .pay.tap { transform: scale(.95); background: var(--g-deep); }
     .device-body { position: relative; }
+    .try { display: inline-block; margin-top: 26px; font-size: 15px; font-weight: 600; color: var(--g); }
+    .try::after { content: " ›"; }
+    .try:hover { text-decoration: underline; }
     .toast { position: absolute; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 999px; transition: .4s var(--ease); white-space: nowrap; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -239,6 +242,7 @@
   <div class="wrap">
     <a href="#" class="brand"><img src="logo-icon.png" alt=""><span>Your Business</span></a>
     <nav class="nav-links" aria-label="Secciones">
+      <a href="demo" data-i18n="nav.demo">Demo</a>
       <a href="#features" data-i18n="nav.features">Funciones</a>
       <a href="#how" data-i18n="nav.how">Cómo funciona</a>
       <a href="#pricing" data-i18n="nav.pricing">Precios</a>
@@ -260,7 +264,7 @@
     <p class="lead rise d2" data-i18n="hero.lead">Cobra en segundos, organiza tus pedidos y mira cómo va tu negocio. Aunque se caiga el internet.</p>
     <div class="actions rise d3">
       <a href="#download" class="btn btn-g" data-i18n="hero.cta">Descargar gratis</a>
-      <a href="#pricing" class="btn btn-link" data-i18n="hero.prices">Ver precios</a>
+      <a href="demo" class="btn btn-link" data-i18n="hero.demo">Probar la demo</a>
     </div>
     <p class="fine rise d3" data-i18n="hero.fine">Gratis hasta 40 productos · Sin tarjeta</p>
   </div>
@@ -294,6 +298,7 @@
         <div class="toast" id="toast"></div>
       </div>
     </div>
+    <a href="demo" class="try" data-i18n="hero.try">Pruébala tú mismo: abrir la demo interactiva</a>
   </div>
 </div>
 
@@ -477,11 +482,11 @@
 const I18N = {
   es: {},
   en: {
-    'nav.features': 'Features', 'nav.how': 'How it works', 'nav.pricing': 'Pricing', 'nav.download': 'Download',
+    'nav.demo': 'Demo', 'nav.features': 'Features', 'nav.how': 'How it works', 'nav.pricing': 'Pricing', 'nav.download': 'Download',
     'hero.eyebrow': 'Point of sale for Windows',
     'hero.title': 'Sell more.<br><span class="soft">Stress less.</span>',
     'hero.lead': 'Ring up sales in seconds, keep orders organized and see how your business is doing. Even when the internet goes down.',
-    'hero.cta': 'Download free', 'hero.prices': 'See pricing', 'hero.fine': 'Free up to 40 products · No card needed',
+    'hero.cta': 'Download free', 'hero.demo': 'Try the demo', 'hero.try': 'Try it yourself: open the interactive demo (in Spanish)', 'hero.fine': 'Free up to 40 products · No card needed',
     'app.biz': 'Your business', 'app.bizname': 'My Burger Joint', 'app.sales': 'Sales', 'app.products': 'Products', 'app.history': 'History',
     'app.board': 'Board', 'app.calendar': 'Calendar', 'app.ai': 'AI Insights', 'app.cart': 'Cart', 'app.total': 'Total', 'app.pay': 'Confirm sale',
     'board.kicker': 'Order board', 'board.title': 'From the counter to the kitchen.<br>No paper slips.',
