@@ -194,6 +194,16 @@
     details[open] summary::after { transform: rotate(45deg); }
     details p { color: var(--mute); padding: 0 0 22px; font-size: 16px; max-width: 640px; }
 
+    /* live demo */
+    .try-demo { padding-bottom: 120px; }
+    .demo-shell { max-width: 1160px; margin: 56px auto 0; padding: 0 24px; }
+    .demo-scroll { overflow-x: auto; border-radius: 18px; }
+    .demo-frame { min-width: 960px; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 50px 100px -30px rgba(11,61,32,.35), 0 0 0 1px rgba(0,0,0,.06); }
+    .demo-frame iframe { display: block; width: 100%; height: 660px; border: 0; background: #f9fafb; }
+    .demo-foot { text-align: center; font-size: 13px; color: var(--mute); margin-top: 18px; }
+    .demo-foot a { color: var(--g); font-weight: 600; }
+    .demo-foot a:hover { text-decoration: underline; }
+
     /* download */
     .dl { background: radial-gradient(70% 80% at 50% 100%, rgba(34,197,94,.25), transparent 70%), var(--night); color: #f5f5f7; text-align: center; }
     .dl .sub { color: #a1a1a6; margin-left: auto; margin-right: auto; }
@@ -242,7 +252,7 @@
   <div class="wrap">
     <a href="#" class="brand"><img src="logo-icon.png" alt=""><span>Your Business</span></a>
     <nav class="nav-links" aria-label="Secciones">
-      <a href="demo" data-i18n="nav.demo">Demo</a>
+      <a href="#demo" data-i18n="nav.demo">Demo</a>
       <a href="#features" data-i18n="nav.features">Funciones</a>
       <a href="#how" data-i18n="nav.how">Cómo funciona</a>
       <a href="#pricing" data-i18n="nav.pricing">Precios</a>
@@ -264,7 +274,7 @@
     <p class="lead rise d2" data-i18n="hero.lead">Cobra en segundos, organiza tus pedidos y mira cómo va tu negocio. Aunque se caiga el internet.</p>
     <div class="actions rise d3">
       <a href="#download" class="btn btn-g" data-i18n="hero.cta">Descargar gratis</a>
-      <a href="demo" class="btn btn-link" data-i18n="hero.demo">Probar la demo</a>
+      <a href="#demo" class="btn btn-link" data-i18n="hero.demo">Probar la demo</a>
     </div>
     <p class="fine rise d3" data-i18n="hero.fine">Gratis hasta 40 productos · Sin tarjeta</p>
   </div>
@@ -298,7 +308,7 @@
         <div class="toast" id="toast"></div>
       </div>
     </div>
-    <a href="demo" class="try" data-i18n="hero.try">Pruébala tú mismo: abrir la demo interactiva</a>
+    <a href="#demo" class="try" data-i18n="hero.try">Pruébala tú mismo: abrir la demo interactiva</a>
   </div>
 </div>
 
@@ -451,6 +461,24 @@
   </div>
 </section>
 
+<!-- LIVE DEMO: the real app UI with sample data (built from /demo, see demo/vite.config.mjs) -->
+<section class="try-demo" id="demo">
+  <div class="wrap center">
+    <p class="kicker reveal" data-i18n="demo.kicker">Demo interactiva</p>
+    <h2 class="big reveal late" data-i18n="demo.title">Pruébala aquí mismo.</h2>
+    <p class="sub reveal later" data-i18n="demo.sub">Es la app real con datos de ejemplo. Vende, mira el tablero y recorre todas las pestañas.</p>
+  </div>
+  <div class="demo-shell reveal">
+    <div class="demo-scroll">
+      <div class="demo-frame">
+        <div class="chrome"><i></i><i></i><i></i><span>Your Business</span></div>
+        <iframe id="demoFrame" title="Demo de Your Business" loading="lazy"></iframe>
+      </div>
+    </div>
+    <p class="demo-foot"><span data-i18n="demo.note">Los datos son de ejemplo y no se guardan.</span> <a href="demo/" target="_blank" rel="noopener" id="demoFull" data-i18n="demo.full">Abrir en pantalla completa</a></p>
+  </div>
+</section>
+
 <!-- DOWNLOAD -->
 <section class="dl" id="download">
   <div class="wrap">
@@ -482,11 +510,13 @@
 const I18N = {
   es: {},
   en: {
-    'nav.demo': 'Demo', 'nav.features': 'Features', 'nav.how': 'How it works', 'nav.pricing': 'Pricing', 'nav.download': 'Download',
+    'nav.demo': 'Demo', 'demo.kicker': 'Interactive demo', 'demo.title': 'Try it right here.',
+    'demo.sub': 'It’s the real app with sample data. Make a sale, check the board and explore every tab.',
+    'demo.note': 'The data is just an example and isn’t saved.', 'demo.full': 'Open full screen', 'nav.features': 'Features', 'nav.how': 'How it works', 'nav.pricing': 'Pricing', 'nav.download': 'Download',
     'hero.eyebrow': 'Point of sale for Windows',
     'hero.title': 'Sell more.<br><span class="soft">Stress less.</span>',
     'hero.lead': 'Ring up sales in seconds, keep orders organized and see how your business is doing. Even when the internet goes down.',
-    'hero.cta': 'Download free', 'hero.demo': 'Try the demo', 'hero.try': 'Try it yourself: open the interactive demo (in Spanish)', 'hero.fine': 'Free up to 40 products · No card needed',
+    'hero.cta': 'Download free', 'hero.demo': 'Try the demo', 'hero.try': 'Try it yourself: open the interactive demo', 'hero.fine': 'Free up to 40 products · No card needed',
     'app.biz': 'Your business', 'app.bizname': 'My Burger Joint', 'app.sales': 'Sales', 'app.products': 'Products', 'app.history': 'History',
     'app.board': 'Board', 'app.calendar': 'Calendar', 'app.ai': 'AI Insights', 'app.cart': 'Cart', 'app.total': 'Total', 'app.pay': 'Confirm sale',
     'board.kicker': 'Order board', 'board.title': 'From the counter to the kitchen.<br>No paper slips.',
@@ -545,6 +575,9 @@ function setLang(l) {
   document.querySelectorAll('.wa').forEach(a => { a.href = 'https://wa.me/573126270932?text=' + encodeURIComponent(WA[l](a.dataset.wa)); });
   try { localStorage.setItem('yb-lang', l); } catch {}
   setPeriod(period); renderTiles(); renderBoard();
+  const src = 'demo/?lang=' + l, frame = document.getElementById('demoFrame');
+  document.getElementById('demoFull').href = src;
+  if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
 }
 function setPeriod(p) {
   period = p;
