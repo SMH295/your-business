@@ -116,7 +116,8 @@ function PaywallModal({ onClose, onGoToPlan }) {
   )
 }
 
-export default function Products({ onGoToPlan }) {
+// readOnly: cajas de una cuenta Negocios que no son la administradora (el catálogo lo maneja ella).
+export default function Products({ onGoToPlan, readOnly = false }) {
   const { ents, can } = useEntitlements()
   const [productos, setProductos] = useState([])
   const [loading, setLoading] = useState(true)
@@ -124,6 +125,7 @@ export default function Products({ onGoToPlan }) {
   const [confirm, setConfirm] = useState(null)
   const [busqueda, setBusqueda] = useState('')
   const [showPaywall, setShowPaywall] = useState(false)
+  const [cloudError, setCloudError] = useState('')
 
   const productosFiltrados = busqueda.trim()
     ? productos.filter(p => p.nombre.toLowerCase().includes(busqueda.toLowerCase()))
@@ -153,6 +155,7 @@ export default function Products({ onGoToPlan }) {
   async function handleSave(data) {
     if (modal === 'add') {
       const result = await window.api.productos.create(data)
+      if (result?.__error && result.__error !== 'product_limit_reached') { setModal(null); setCloudError(result.__error); return }
       if (result?.__error === 'product_limit_reached') {
         setModal(null)
         setShowPaywall(true)
@@ -160,7 +163,8 @@ export default function Products({ onGoToPlan }) {
       }
       window.api.telemetry.track('product_created', {})
     } else {
-      await window.api.productos.update({ id: modal.id, ...data })
+      const result = await window.api.productos.update({ id: modal.id, ...data })
+      if (result?.__error) { setModal(null); setCloudError(result.__error); return }
       window.api.telemetry.track('product_edited', {})
     }
     setModal(null)
@@ -168,7 +172,8 @@ export default function Products({ onGoToPlan }) {
   }
 
   async function handleDelete() {
-    await window.api.productos.delete({ id: confirm.id })
+    const result = await window.api.productos.delete({ id: confirm.id })
+    if (result?.__error) { setConfirm(null); setCloudError(result.__error); return }
     window.api.telemetry.track('product_deleted', {})
     setConfirm(null)
     loadProductos()
@@ -188,8 +193,21 @@ export default function Products({ onGoToPlan }) {
               </p>
             )}
           </div>
-          <Button variant="primary" onClick={handleAddClick}>+ Agregar producto</Button>
+          {!readOnly && <Button variant="primary" onClick={handleAddClick}>+ Agregar producto</Button>}
         </div>
+
+        {readOnly && (
+          <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/50 rounded-lg px-4 py-2.5">
+            🏪 Los productos y precios los maneja la caja administradora. Aquí se actualizan solos.
+          </p>
+        )}
+        {cloudError && (
+          <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg px-4 py-2.5">
+            {cloudError === 'network'
+              ? 'Sin internet: con el plan Negocios los productos se cambian en línea, para que todas las cajas tengan los mismos.'
+              : `No se pudo guardar el cambio (${cloudError}).`}
+          </p>
+        )}
 
         {atWarning && (
           <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg px-4 py-2.5 flex items-center justify-between gap-3">
@@ -229,7 +247,7 @@ export default function Products({ onGoToPlan }) {
                 <tr>
                   <th className="text-left px-4 py-3 font-medium text-gray-500 dark:text-gray-400 uppercase text-xs tracking-wide">Nombre</th>
                   <th className="text-right px-4 py-3 font-medium text-gray-500 dark:text-gray-400 uppercase text-xs tracking-wide">Precio</th>
-                  <th className="text-right px-4 py-3 font-medium text-gray-500 dark:text-gray-400 uppercase text-xs tracking-wide">Acciones</th>
+                  {!readOnly && <th className="text-right px-4 py-3 font-medium text-gray-500 dark:text-gray-400 uppercase text-xs tracking-wide">Acciones</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -237,7 +255,7 @@ export default function Products({ onGoToPlan }) {
                   <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                     <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">{p.nombre}</td>
                     <td className="px-4 py-3 text-right text-gray-700 dark:text-gray-300">{fmt(p.precio)}</td>
-                    <td className="px-4 py-3 text-right">
+                    {!readOnly && <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <button
                           onClick={() => setModal(p)}
@@ -252,7 +270,7 @@ export default function Products({ onGoToPlan }) {
                           Eliminar
                         </button>
                       </div>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>

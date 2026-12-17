@@ -12,6 +12,7 @@ import Settings from './components/Settings'
 import AIAnalysis from './components/AIAnalysis'
 import Calendar from './components/Calendar'
 import Plan from './components/Plan'
+import Cajas from './components/Cajas'
 import { LanguageProvider, useT } from './LanguageContext'
 import { EntitlementsContext, DEFAULT_ENTS, can } from './EntitlementsContext'
 
@@ -123,6 +124,7 @@ const NAV_IDS = [
   { id: 'products', key: 'nav.products', icon: '📦' },
   { id: 'history',  key: 'nav.history',  icon: '📋' },
   { id: 'board',    key: 'nav.board',    icon: '📌' },
+  { id: 'cajas',    key: 'nav.cajas',    icon: '🏪', adminOnly: true },
   { id: 'ai',       key: 'nav.ai',       icon: '✨' },
   { id: 'calendar', key: 'nav.calendar', icon: '📅' },
   { id: 'settings', key: 'nav.settings', icon: '⚙️' },
@@ -141,12 +143,14 @@ function AppInner() {
   const [darkMode,    setDarkMode]    = useState(() => localStorage.getItem('theme') === 'dark')
   const [consent,     setConsent]     = useState(undefined)
   const [ents,        setEnts]        = useState(DEFAULT_ENTS)
+  const [device,      setDevice]      = useState({ is_admin: true, multi: false })
   const panRef = usePanScroll(MODO_GRABACION)
 
   const refreshEnts = useCallback(async (email) => {
     try {
       const result = await window.api.license.init(email)
       if (result) setEnts(result)
+      setDevice(await window.api.device.get())
     } catch {}
   }, [])
 
@@ -246,9 +250,10 @@ function AppInner() {
           <div className="px-5 py-5 border-b border-gray-100 dark:border-gray-700">
             <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">{t('app.yourbiz')}</p>
             <p className="text-sm font-semibold text-gray-900 dark:text-white mt-0.5 truncate">{negocio?.nombre}</p>
+            {device.multi && <p className="text-xs text-gray-400 truncate">🏪 {device.name}</p>}
           </div>
           <nav className="flex-1 p-3 space-y-1">
-            {NAV_IDS.map((item) => (
+            {NAV_IDS.filter((item) => !item.adminOnly || device.is_admin).map((item) => (
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
@@ -288,9 +293,10 @@ function AppInner() {
         {/* Main content */}
         <main className="flex-1 flex flex-col overflow-hidden">
           {activeTab === 'sales'    && <Sales />}
-          {activeTab === 'products' && <Products onGoToPlan={() => setActiveTab('plan')} />}
+          {activeTab === 'products' && <Products onGoToPlan={() => setActiveTab('plan')} readOnly={device.multi && !device.is_admin} />}
           {activeTab === 'history'  && <History />}
           {activeTab === 'board'    && <Board />}
+          {activeTab === 'cajas'    && <Cajas onGoToPlan={() => setActiveTab('plan')} />}
           {activeTab === 'ai'       && <AIAnalysis negocio={negocio} onGoToPlan={() => setActiveTab('plan')} />}
           {activeTab === 'calendar' && <Calendar negocio={negocio} onGoToPlan={() => setActiveTab('plan')} />}
           {activeTab === 'settings' && (

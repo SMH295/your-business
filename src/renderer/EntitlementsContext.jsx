@@ -6,8 +6,7 @@ const FEATURE_TIERS = {
   unlimited_products: ['pro', 'negocios', 'empresarial'],
   export_csv:         ['pro', 'negocios', 'empresarial'],
   ai_analysis:        ['pro', 'negocios', 'empresarial'],
-  advanced_reports:   ['negocios', 'empresarial'],
-  multi_device:       ['empresarial'],
+  multi_device:       ['negocios', 'empresarial'],
 }
 
 export const FREE_PRODUCT_WARNING = 35

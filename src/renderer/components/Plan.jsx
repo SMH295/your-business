@@ -46,6 +46,8 @@ const PLANS = [
     badge: null,
     features: [
       'Todo lo de Pro',
+      'Cajas ilimitadas con una sola cuenta',
+      'Panel de administrador: ventas, productos y pedidos de todas las cajas',
       'Soporte prioritario',
     ],
     locked: [],
@@ -171,9 +173,9 @@ export default function Plan({ userEmail, onActivated }) {
         )}
 
         {/* License key activation */}
-        {!isFounder && tier === 'gratis' && (
+        {(isFounder || tier !== 'empresarial') && (
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">¿Ya tienes una clave de licencia?</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">{tier === 'gratis' ? '¿Ya tienes una clave de licencia?' : '¿Tienes una clave nueva?'}</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
               Ingresa tu clave YB1- para activar tu plan Pro o Negocios.
             </p>

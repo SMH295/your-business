@@ -62,6 +62,17 @@ contextBridge.exposeInMainWorld('api', {
     activate:          (key, email) => ipcRenderer.invoke('license:activate', key, email),
     checkProductLimit: ()      => ipcRenderer.invoke('license:checkProductLimit'),
   },
+  device: {
+    get: () => ipcRenderer.invoke('device:get'),
+  },
+  cajas: {
+    list:    ()         => ipcRenderer.invoke('cajas:list'),
+    approve: (id, name) => ipcRenderer.invoke('cajas:approve', id, name),
+    rename:  (id, name) => ipcRenderer.invoke('cajas:rename', id, name),
+    remove:  (id)       => ipcRenderer.invoke('cajas:remove', id),
+    summary: (from, to) => ipcRenderer.invoke('cajas:summary', from, to),
+    board:   ()         => ipcRenderer.invoke('cajas:board'),
+  },
   db: {
     switchUser: (uid, email) => ipcRenderer.invoke('db:switchUser', uid, email),
     closeUser:  ()           => ipcRenderer.invoke('db:closeUser'),

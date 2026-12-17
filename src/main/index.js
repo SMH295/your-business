@@ -10,6 +10,9 @@ const nacl = require('tweetnacl')
 // ─── License verification (Ed25519 offline) ───────────────────────────────────
 const _LIC_PUBLIC_KEY = Buffer.from('salFzThZYuhzlElqLbiaLx8Eqhq0lNzuly1rV9SbJWg=', 'base64')
 const _LIC_GRACE_MS   = 7 * 24 * 60 * 60 * 1000
+// Llave de PRUEBA (la de api/test): solo sin empaquetar y contra un servidor local, nunca en la app instalada.
+const _LIC_TEST_KEY = !app.isPackaged && /^http:\/\/localhost[:/]/.test(process.env.YB_API || '')
+  ? Buffer.from('AQrnCfFLpfUdY9muPhjyic9UVWJvn3pzPzho0BjLioI=', 'base64') : null
 const _FOUNDER_EMAIL  = 'santiagomh295@gmail.com'
 
 function _b64urlDecode(s) {
@@ -24,7 +27,8 @@ function _verifyLicenseKey(key, email) {
     if (dot === -1) return { valid: false, reason: 'invalid_format' }
     const payloadBytes = _b64urlDecode(rest.slice(0, dot))
     const sigBytes     = _b64urlDecode(rest.slice(dot + 1))
-    if (!nacl.sign.detached.verify(payloadBytes, sigBytes, _LIC_PUBLIC_KEY))
+    if (!nacl.sign.detached.verify(payloadBytes, sigBytes, _LIC_PUBLIC_KEY) &&
+        !(_LIC_TEST_KEY && nacl.sign.detached.verify(payloadBytes, sigBytes, _LIC_TEST_KEY)))
       return { valid: false, reason: 'invalid_signature' }
     const payload = JSON.parse(payloadBytes.toString('utf8'))
     if (payload.email !== email) return { valid: false, reason: 'email_mismatch' }
@@ -81,7 +85,8 @@ function _activateLicense(db, key, email) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ─── Servidor propio (Cloudflare): cuentas y telemetría ──────────────────────
-const _API = 'https://api.yourbusinesspos.com'
+// En desarrollo se puede apuntar a un servidor local (YB_API=http://localhost:5173); la app instalada siempre usa el real.
+const _API = (!app.isPackaged && process.env.YB_API) || 'https://api.yourbusinesspos.com'
 
 async function _apiCall(method, route, body, token) {
   try {
@@ -119,9 +124,117 @@ function _writeSession(session) {
 async function _authStart(route, email, password) {
   const r = await _apiCall('POST', route, { email, password, deviceId: getOrCreateDeviceId() })
   if (!r.ok) return r
-  _writeSession({ token: r.token, user: r.user })
+  _writeSession({ token: r.token, user: r.user, device: r.device })
   return { ok: true, user: r.user }
 }
+
+// ─── Cajas (plan Negocios) ───────────────────────────────────────────────────
+// Solo cuando el SERVIDOR confirma Negocios/Empresarial se sincroniza con la nube;
+// en Gratis y Pro todo sigue solo en este computador.
+let _multi = false
+let _lastPull = 0
+const _isAdmin = () => _readSession()?.device?.is_admin !== false
+const _token   = () => _readSession()?.token
+
+// Lee la licencia que el servidor tiene para la cuenta. Si el servidor tiene clave y aquí no, la guarda
+// (así las cajas reciben el plan sin pegar la clave); si aquí hay una válida que el servidor no tiene, se la envía.
+async function _cloudLicense(email) {
+  const s = _readSession()
+  if (!s?.token || !userDb) return
+  const r = await _apiCall('GET', '/license', null, s.token)
+  if (!r.ok) return
+  _writeSession({ ...s, device: r.device })
+  _multi = r.multi
+  const local = userDb.prepare('SELECT key FROM license ORDER BY id DESC LIMIT 1').get()?.key
+  if (r.key && r.key !== local && _verifyLicenseKey(r.key, email).valid) {
+    userDb.prepare('INSERT INTO license (key, activated_at) VALUES (?, ?)').run(r.key, new Date().toISOString())
+  } else if (local && local !== r.key && _verifyLicenseKey(local, email).valid) {
+    const p = await _apiCall('POST', '/license', { key: local }, s.token)
+    if (p.ok) _multi = p.multi
+  }
+}
+
+function _replaceCatalog(products) {
+  userDb.transaction(() => {
+    userDb.prepare('DELETE FROM productos').run()
+    const ins = userDb.prepare('INSERT INTO productos (id, nombre, precio) VALUES (?, ?, ?)')
+    for (const p of products) ins.run(p.id, p.nombre, p.precio)
+  })()
+}
+
+async function _pullCatalog() {
+  let r = await _apiCall('GET', '/products', null, _token())
+  if (!r.ok) return _cloudError(r)
+  // Primera vez: el catálogo de la caja administradora pasa a ser el de todo el negocio.
+  if (!r.products.length && _isAdmin()) {
+    const local = userDb.prepare('SELECT nombre, precio FROM productos').all()
+    if (!local.length) { _lastPull = Date.now(); return }
+    r = await _apiCall('POST', '/products', { action: 'seed', products: local }, _token())
+    if (!r.ok) return
+  }
+  _replaceCatalog(r.products)
+  _lastPull = Date.now()
+}
+
+// Envía ventas, cambios del Tablero y borrados pendientes, de a 100.
+async function _pushPending() {
+  for (let round = 0; round < 50; round++) {
+    const sales  = userDb.prepare('SELECT id AS local_id, numero_orden, fecha_hora, total, detalle FROM ventas WHERE synced = 0 LIMIT 100').all()
+    const orders = userDb.prepare('SELECT id AS local_id, numero_orden, total, detalle, nota, hecho, creado_en FROM pedidos WHERE synced = 0 LIMIT 100').all()
+    const dels   = userDb.prepare('SELECT kind, local_id FROM sync_deleted LIMIT 100').all()
+    if (!sales.length && !orders.length && !dels.length) return
+    const r = await _apiCall('POST', '/sync/push', {
+      sales: sales.map(v => ({ ...v, detalle: v.detalle.length > 20000 ? '[]' : v.detalle })),
+      orders: orders.map(o => ({ ...o, hecho: !!o.hecho, nota: o.nota.slice(0, 1000), detalle: o.detalle && o.detalle.length > 20000 ? null : o.detalle })),
+      deletedSales:  dels.filter(d => d.kind === 'venta').map(d => d.local_id),
+      deletedOrders: dels.filter(d => d.kind === 'pedido').map(d => d.local_id),
+    }, _token())
+    if (!r.ok) return _cloudError(r)
+    userDb.transaction(() => {
+      for (const v of sales) userDb.prepare('UPDATE ventas SET synced = 1 WHERE id = ?').run(v.local_id)
+      // Si el pedido cambió mientras se enviaba, queda pendiente para la próxima vuelta.
+      for (const o of orders) userDb.prepare('UPDATE pedidos SET synced = 1 WHERE id = ? AND nota = ? AND hecho = ?').run(o.local_id, o.nota, o.hecho)
+      for (const d of dels) userDb.prepare('DELETE FROM sync_deleted WHERE kind = ? AND local_id = ?').run(d.kind, d.local_id)
+    })()
+  }
+}
+
+function _cloudError(r) {
+  // La caja fue quitada, la sesión cerró o el plan venció: deja de sincronizar (lo pendiente queda guardado).
+  if (['unauthorized', 'device_removed', 'plan_required'].includes(r.error)) _multi = false
+}
+
+let _syncing = null
+function _syncNow({ pull = false } = {}) {
+  if (!_multi || !userDb) return Promise.resolve()
+  if (_syncing) return _syncing
+  _syncing = (async () => {
+    try {
+      await _pushPending()
+      if (pull || Date.now() - _lastPull > 5 * 60_000) await _pullCatalog()
+    } catch (err) { console.error('[sync]', err) }
+    finally { _syncing = null }
+  })()
+  return _syncing
+}
+let _syncTimer = null
+const _syncSoon = () => { clearTimeout(_syncTimer); _syncTimer = setTimeout(() => _syncNow(), 1500) }
+
+// Al borrar algo que ya estaba en la nube, se anota para borrarlo allá también.
+function _trackDelete(table, kind, id) {
+  if (userDb.prepare(`SELECT synced FROM ${table} WHERE id = ?`).get(id)?.synced)
+    userDb.prepare('INSERT INTO sync_deleted (kind, local_id) VALUES (?, ?)').run(kind, id)
+}
+
+// Con Negocios el catálogo vive en la nube y solo la caja administradora lo cambia.
+async function _cloudProduct(body) {
+  if (!_isAdmin()) return { __error: 'admin_only' }
+  const r = await _apiCall('POST', '/products', body, _token())
+  if (!r.ok) return { __error: r.error }
+  _replaceCatalog(r.products)
+  return r
+}
+// ─────────────────────────────────────────────────────────────────────────────
 
 // ─── Telemetry ────────────────────────────────────────────────────────────────
 const _sessionId          = Date.now().toString()
@@ -286,6 +399,11 @@ function initUserDb(uid) {
   if (!cols.includes('numero_orden')) udb.exec('ALTER TABLE pedidos ADD COLUMN numero_orden INTEGER')
   if (!cols.includes('total'))        udb.exec('ALTER TABLE pedidos ADD COLUMN total REAL')
   if (!cols.includes('detalle'))      udb.exec('ALTER TABLE pedidos ADD COLUMN detalle TEXT')
+  // Cajas (Negocios): qué falta enviar a la nube. En pedidos, synced = 0 también marca "cambió".
+  if (!cols.includes('synced')) udb.exec('ALTER TABLE pedidos ADD COLUMN synced INTEGER NOT NULL DEFAULT 0')
+  if (!udb.prepare('PRAGMA table_info(ventas)').all().some(c => c.name === 'synced'))
+    udb.exec('ALTER TABLE ventas ADD COLUMN synced INTEGER NOT NULL DEFAULT 0')
+  udb.exec('CREATE TABLE IF NOT EXISTS sync_deleted (kind TEXT NOT NULL, local_id INTEGER NOT NULL)')
   return udb
 }
 
@@ -300,7 +418,7 @@ function registerHandlers() {
     const s = _readSession()
     if (!s?.token) return { ok: false }
     const r = await _apiCall('GET', '/auth/me', null, s.token)
-    if (r.ok) { _writeSession({ token: s.token, user: r.user }); return { ok: true, user: r.user } }
+    if (r.ok) { _writeSession({ ...s, user: r.user, device: r.device }); return { ok: true, user: r.user } }
     if (r.error === 'network' || r.error.startsWith('http_5')) return { ok: true, user: s.user, offline: true }
     _writeSession(null)
     return { ok: false }
@@ -323,13 +441,15 @@ function registerHandlers() {
   ipcMain.handle('auth:changeEmail', async (_e, password, newEmail) => {
     const s = _readSession()
     const r = await _apiCall('POST', '/auth/email', { password, newEmail }, s?.token)
-    if (r.ok) _writeSession({ token: s.token, user: r.user })
+    if (r.ok) _writeSession({ ...s, user: r.user })
     return r
   })
 
   // Switch to per-user DB on login / clear on logout
   ipcMain.handle('db:switchUser', (_e, uid, userEmail) => {
     if (userDb) { try { userDb.close() } catch {} }
+    _multi = false
+    _lastPull = 0
     userDb = initUserDb(uid)
     _loadEntitlements(userDb, userEmail)
     return { ok: true }
@@ -337,6 +457,8 @@ function registerHandlers() {
   ipcMain.handle('db:closeUser', () => {
     if (userDb) { try { userDb.close() } catch {} userDb = null }
     _currentEnts = null
+    _multi = false
+    _lastPull = 0
     return { ok: true }
   })
 
@@ -364,7 +486,8 @@ function registerHandlers() {
     catch (err) { console.error('productos:getAll', err); throw err }
   })
 
-  ipcMain.handle('productos:create', (_e, { nombre, precio }) => {
+  ipcMain.handle('productos:create', async (_e, { nombre, precio }) => {
+    if (_multi) return _cloudProduct({ action: 'create', nombre, precio })
     try {
       const used = _productUsage(userDb)
       const lim  = _productLimit()
@@ -380,14 +503,16 @@ function registerHandlers() {
     } catch (err) { console.error('productos:create', err); throw err }
   })
 
-  ipcMain.handle('productos:update', (_e, { id, nombre, precio }) => {
+  ipcMain.handle('productos:update', async (_e, { id, nombre, precio }) => {
+    if (_multi) return _cloudProduct({ action: 'update', id, nombre, precio })
     try {
       userDb.prepare('UPDATE productos SET nombre = ?, precio = ? WHERE id = ?').run(nombre, precio, id)
       return userDb.prepare('SELECT * FROM productos WHERE id = ?').get(id)
     } catch (err) { console.error('productos:update', err); throw err }
   })
 
-  ipcMain.handle('productos:delete', (_e, { id }) => {
+  ipcMain.handle('productos:delete', async (_e, { id }) => {
+    if (_multi) return _cloudProduct({ action: 'delete', id })
     try { userDb.prepare('DELETE FROM productos WHERE id = ?').run(id); return { ok: true } }
     catch (err) { console.error('productos:delete', err); throw err }
   })
@@ -397,6 +522,7 @@ function registerHandlers() {
       const r = userDb
         .prepare('INSERT INTO ventas (numero_orden, total, detalle) VALUES (?, ?, ?)')
         .run(numero_orden, total, detalle)
+      _syncSoon()
       return userDb.prepare('SELECT * FROM ventas WHERE id = ?').get(r.lastInsertRowid)
     } catch (err) { console.error('ventas:create', err); throw err }
   })
@@ -426,7 +552,12 @@ function registerHandlers() {
   })
 
   ipcMain.handle('ventas:delete', (_e, { id }) => {
-    try { userDb.prepare('DELETE FROM ventas WHERE id = ?').run(id); return { ok: true } }
+    try {
+      _trackDelete('ventas', 'venta', id)
+      userDb.prepare('DELETE FROM ventas WHERE id = ?').run(id)
+      _syncSoon()
+      return { ok: true }
+    }
     catch (err) { console.error('ventas:delete', err); throw err }
   })
 
@@ -441,19 +572,26 @@ function registerHandlers() {
       const r = userDb
         .prepare('INSERT INTO pedidos (numero_orden, total, detalle, nota, hecho) VALUES (?, ?, ?, ?, ?)')
         .run(numero_orden, total, detalle ?? null, nota ?? '', hecho ?? 0)
+      _syncSoon()
       return userDb.prepare('SELECT * FROM pedidos WHERE id = ?').get(r.lastInsertRowid)
     } catch (err) { console.error('pedidos:create', err); throw err }
   })
 
   ipcMain.handle('pedidos:update', (_e, { id, nota, hecho }) => {
     try {
-      userDb.prepare('UPDATE pedidos SET nota = ?, hecho = ? WHERE id = ?').run(nota, hecho, id)
+      userDb.prepare('UPDATE pedidos SET nota = ?, hecho = ?, synced = 0 WHERE id = ?').run(nota, hecho, id)
+      _syncSoon()
       return { ok: true }
     } catch (err) { console.error('pedidos:update', err); throw err }
   })
 
   ipcMain.handle('pedidos:delete', (_e, { id }) => {
-    try { userDb.prepare('DELETE FROM pedidos WHERE id = ?').run(id); return { ok: true } }
+    try {
+      _trackDelete('pedidos', 'pedido', id)
+      userDb.prepare('DELETE FROM pedidos WHERE id = ?').run(id)
+      _syncSoon()
+      return { ok: true }
+    }
     catch (err) { console.error('pedidos:delete', err); throw err }
   })
 
@@ -628,7 +766,9 @@ function registerHandlers() {
   })
 
   // License & Entitlements
-  ipcMain.handle('license:init', (_e, userEmail) => {
+  ipcMain.handle('license:init', async (_e, userEmail) => {
+    await _cloudLicense(userEmail).catch(err => console.error('[license] cloud', err))
+    if (_multi) await _syncNow({ pull: true })
     const prev   = _getEnts()
     const result = _loadEntitlements(userDb, userEmail)
     if (prev.tier !== 'gratis' && result.tier === 'gratis' && !result.founder) {
@@ -640,11 +780,27 @@ function registerHandlers() {
 
   ipcMain.handle('license:getEntitlements', () => _getEnts())
 
-  ipcMain.handle('license:activate', (_e, key, userEmail) => {
+  ipcMain.handle('license:activate', async (_e, key, userEmail) => {
     const result = _activateLicense(userDb, key, userEmail)
-    if (result.ok) telTrackEvent('license_activated', { tier: result.tier, plan: result.plan })
+    if (result.ok) {
+      telTrackEvent('license_activated', { tier: result.tier, plan: result.plan })
+      const r = await _apiCall('POST', '/license', { key: key.trim() }, _token())
+      if (r.ok && r.multi) { _multi = true; await _syncNow({ pull: true }) }
+    }
     return result
   })
+
+  // Cajas: datos de esta caja y panel del administrador (el servidor comprueba que sea la administradora).
+  ipcMain.handle('device:get', () => ({ name: 'Caja principal', is_admin: true, ..._readSession()?.device, multi: _multi }))
+  ipcMain.handle('cajas:list',    ()             => _apiCall('GET', '/devices', null, _token()))
+  ipcMain.handle('cajas:approve', (_e, id, name) => _apiCall('POST', '/devices/approve', { id, name }, _token()))
+  ipcMain.handle('cajas:rename',  (_e, id, name) => _apiCall('POST', '/devices/rename', { id, name }, _token()))
+  ipcMain.handle('cajas:remove',  (_e, id)       => _apiCall('POST', '/devices/remove', { id }, _token()))
+  ipcMain.handle('cajas:summary', async (_e, from, to) => {
+    await _syncNow() // que las ventas de esta misma caja ya estén incluidas
+    return _apiCall('GET', `/admin/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, null, _token())
+  })
+  ipcMain.handle('cajas:board', () => _apiCall('GET', '/admin/board', null, _token()))
 
   ipcMain.handle('license:checkProductLimit', () => {
     const used = _productUsage(userDb)
@@ -722,6 +878,7 @@ app.whenReady().then(() => {
   telTrackInstallIfNeeded()
   telFlush().catch(() => {})
   setInterval(() => telFlush().catch(() => {}), 5 * 60 * 1000)
+  setInterval(() => _syncNow(), 30 * 1000) // solo llama al servidor si hay algo pendiente (y el catálogo cada 5 min)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

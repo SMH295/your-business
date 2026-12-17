@@ -79,7 +79,17 @@ const config = { geminiKey: 'demo' }
 let negocio = { id: 1, nombre: 'Mi Hamburguesería' }
 let consent = false
 const user = { id: 'demo', email: 'demo@yourbusinesspos.com' }
-const ents = { tier: 'pro', plan: 'mensual', valid: true, grace: false, founder: false, expires_at: null }
+const ents = { tier: 'negocios', plan: 'mensual', valid: true, grace: false, founder: false, expires_at: null }
+// Cajas de ejemplo (plan Negocios): esta demo es la caja administradora, hay otra activa y una esperando aprobación.
+const devices = [
+  { id: 'demo-admin', name: 'Caja principal', status: 'active', is_admin: true, current: true, created_at: Date.now() - 90 * 864e5, last_seen: Date.now() },
+  { id: 'demo-centro', name: 'Sucursal Centro', status: 'active', is_admin: false, current: false, created_at: Date.now() - 30 * 864e5, last_seen: Date.now() - 3 * 60e3 },
+  { id: 'demo-nueva', name: 'Caja 3', status: 'pending', is_admin: false, current: false, created_at: Date.now() - 5 * 60e3, last_seen: Date.now() - 5 * 60e3 },
+]
+const centroBoard = [
+  { device_id: 'demo-centro', local_id: 1, numero_orden: 14, total: 31000, detalle: JSON.stringify([{ nombre: 'Hamburguesa doble', cantidad: 1, subtotal: 22000 }, { nombre: 'Gaseosa', cantidad: 2, subtotal: 9000 }]), nota: 'Para llevar', hecho: 0, creado_en: sqlUtc(new Date(Date.now() - 6 * 60e3)) },
+  { device_id: 'demo-centro', local_id: 2, numero_orden: 15, total: 12000, detalle: JSON.stringify([{ nombre: 'Salchipapa', cantidad: 1, subtotal: 12000 }]), nota: '', hecho: 0, creado_en: sqlUtc(new Date(Date.now() - 2 * 60e3)) },
+]
 
 const DEMO_REPLY = 'Esta es una respuesta de ejemplo (en la app real responde la IA con tus datos).\n\n' +
   '• Tu producto estrella es la Hamburguesa clásica: asegúrate de tener pan y carne de sobra el viernes.\n' +
@@ -113,7 +123,8 @@ export function installMockApi() {
     ventas: {
       create: async ({ numero_orden, total, detalle }) => { const v = { id: nextVentaId++, numero_orden, fecha_hora: sqlUtc(new Date()), total, detalle }; ventas.push(v); return { ...v } },
       getToday: async () => today().map((v) => ({ ...v })),
-      getNextOrder: async () => today().length + 1,
+      getNextOrder: async () => Math.max(0, ...today().map((v) => v.numero_orden),
+        ...pedidos.filter((p) => localDay(parseUtc(p.creado_en)) === localDay(new Date())).map((p) => p.numero_orden || 0)) + 1,
       delete: async ({ id }) => { ventas.splice(ventas.findIndex((x) => x.id === id), 1); return { ok: true } },
     },
     pedidos: {
@@ -174,6 +185,28 @@ export function installMockApi() {
       getEntitlements: async () => ({ ...ents }),
       activate: async () => ({ ok: false, reason: 'demo' }),
       checkProductLimit: async () => ({ usage: productos.length, limit: Infinity, warning: false, blocked: false }),
+    },
+    device: {
+      get: async () => ({ name: 'Caja principal', is_admin: true, multi: true }),
+    },
+    cajas: {
+      list: async () => ({ ok: true, devices: devices.filter((d) => d.status !== 'removed').map((d) => ({ ...d })) }),
+      approve: async (id, name) => { Object.assign(devices.find((d) => d.id === id), { status: 'active', name, last_seen: Date.now() }); return { ok: true } },
+      rename: async (id, name) => { devices.find((d) => d.id === id).name = name; return { ok: true } },
+      remove: async (id) => { devices.find((d) => d.id === id).status = 'removed'; return { ok: true } },
+      summary: async (from, to) => {
+        const mine = ventas.filter((v) => v.fecha_hora >= from && v.fecha_hora < to)
+        const total = mine.reduce((s, v) => s + v.total, 0)
+        const byDevice = [{ device_id: 'demo-admin', count: mine.length, total }]
+        // La otra caja vende algo menos (datos de ejemplo).
+        if (mine.length) byDevice.push({ device_id: 'demo-centro', count: Math.round(mine.length * 0.7), total: Math.round(total * 0.65 / 100) * 100 })
+        return { ok: true, byDevice, sales: [] }
+      },
+      board: async () => ({
+        ok: true,
+        orders: [...pedidos.filter((p) => !p.hecho).map((p) => ({ ...p, device_id: 'demo-admin', local_id: p.id })), ...centroBoard]
+          .sort((a, b) => a.creado_en.localeCompare(b.creado_en)),
+      }),
     },
     db: {
       switchUser: async () => ({ ok: true }),

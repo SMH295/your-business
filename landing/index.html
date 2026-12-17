@@ -154,6 +154,18 @@
     .words span { display: block; animation: words 12s infinite; }
     @keyframes words { 0%,10%{transform:translateY(0)} 12.5%,22.5%{transform:translateY(-54px)} 25%,35%{transform:translateY(-108px)} 37.5%,47.5%{transform:translateY(-162px)} 50%,60%{transform:translateY(-216px)} 62.5%,72.5%{transform:translateY(-270px)} 75%,85%{transform:translateY(-324px)} 87.5%,97.5%{transform:translateY(-378px)} 100%{transform:translateY(-432px)} }
     .ico { width: 56px; height: 56px; }
+    .c-6 { grid-column: 1 / -1; }
+    .card.wide { flex-direction: row; align-items: center; gap: 48px; }
+    .card.wide > div:first-of-type { flex: 1; }
+    .regs { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .reg { background: #1c1c1e; border-radius: 16px; padding: 14px 16px; min-width: 120px; }
+    .reg b { display: block; font-family: var(--display); font-size: 22px; color: #fff; letter-spacing: -.02em; }
+    .reg small { font-size: 12px; color: #a1a1a6; }
+    .reg.live::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--g-hi); margin-left: 6px; animation: pulse 1.6s infinite; }
+    .reg.tot { background: linear-gradient(150deg, #16a34a, #0b3d20); }
+    .reg.tot small { color: rgba(255,255,255,.8); }
+    .arrow { color: var(--g-hi); font-size: 22px; }
+    @keyframes pulse { 50% { opacity: .25 } }
 
     /* steps */
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 64px; counter-reset: s; }
@@ -225,6 +237,7 @@
       .side { display: none; }
       .bento { grid-template-columns: 1fr 1fr; }
       .c-4, .c-3 { grid-column: span 2; } .c-2 { grid-column: span 1; }
+      .card.wide { flex-direction: column; align-items: flex-start; }
       .plans, .steps { grid-template-columns: 1fr; }
       section { padding: 100px 0; }
     }
@@ -365,6 +378,19 @@
           <p data-i18n="feat.ai.p">Recomendaciones con los datos de tu negocio.</p>
         </div>
       </div>
+      <div class="card c-6 ink wide reveal">
+        <span class="pro" data-i18n="feat.cajas.tag">NEGOCIOS</span>
+        <div>
+          <h3 data-i18n="feat.cajas.t">Todas tus cajas, un solo panel.</h3>
+          <p data-i18n="feat.cajas.p">Usa varios computadores con una sola cuenta. Desde la caja principal ves las ventas y los pedidos de cada una y cambias los precios de todas.</p>
+        </div>
+        <div class="regs" aria-hidden="true">
+          <div class="reg live"><small data-i18n="feat.cajas.r1">Caja 1</small><b>$412.000</b></div>
+          <div class="reg live"><small data-i18n="feat.cajas.r2">Sucursal Centro</small><b>$268.500</b></div>
+          <span class="arrow">→</span>
+          <div class="reg tot"><small data-i18n="feat.cajas.total">Todo el negocio</small><b>$680.500</b></div>
+        </div>
+      </div>
       <div class="card c-2 reveal">
         <div class="words" aria-hidden="true"><span>Hola<br>Hello<br>Olá<br>Bonjour<br>Hallo<br>Ciao<br>你好<br>こんにちは<br>Hola</span></div>
         <div>
@@ -376,7 +402,7 @@
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="#16a34a"/></svg>
         <div>
           <h3 data-i18n="feat.data.t">Tus datos son tuyos.</h3>
-          <p data-i18n="feat.data.p">Tus ventas se guardan en tu computador.</p>
+          <p data-i18n="feat.data.p">Tus ventas se guardan en tu computador. Con Negocios, también en la nube para verlas desde la caja principal.</p>
         </div>
       </div>
       <div class="card c-2 reveal later">
@@ -446,6 +472,8 @@
         <div class="note" data-y-es="Pago anual de $479.040" data-y-en="Billed yearly: $479,040"></div>
         <ul>
           <li data-i18n="li.allPro">Todo lo de Pro</li>
+          <li data-i18n="li.cajas">Cajas ilimitadas con una cuenta</li>
+          <li data-i18n="li.adminPanel">Panel de administrador: ventas, pedidos y productos de todas las cajas</li>
           <li data-i18n="li.support">Soporte prioritario</li>
         </ul>
         <a href="https://wa.me/573126270932?text=Quiero%20el%20plan%20Negocios%20de%20Your%20Business" target="_blank" rel="noopener" class="btn btn-ghost wa" data-wa="Negocios" data-i18n="plan.buyBiz">Quiero Negocios</a>
@@ -456,6 +484,7 @@
       <details class="reveal"><summary data-i18n="faq.1.q">¿Cómo activo un plan de pago?</summary><p data-i18n="faq.1.a">Escríbenos por WhatsApp, te enviamos una clave y la pegas en Mi Plan → Activar licencia.</p></details>
       <details class="reveal"><summary data-i18n="faq.2.q">¿Necesito internet?</summary><p data-i18n="faq.2.a">Solo para crear tu cuenta e iniciar sesión. Después vendes sin conexión.</p></details>
       <details class="reveal"><summary data-i18n="faq.3.q">¿Y si cancelo?</summary><p data-i18n="faq.3.a">Vuelves al plan Gratis y conservas todas tus ventas. Tienes 5 días hábiles para arrepentirte de la compra.</p></details>
+      <details class="reveal"><summary data-i18n="faq.5.q">¿Puedo tener varias cajas o sucursales?</summary><p data-i18n="faq.5.a">Sí, con el plan Negocios. Instala la app en cada computador e inicia sesión con la misma cuenta; la caja principal aprueba cada una y desde ahí ves todas. Cada caja sigue vendiendo aunque se vaya el internet.</p></details>
       <details class="reveal"><summary data-i18n="faq.4.q">¿Puedo probar Pro?</summary><p data-i18n="faq.4.a">Sí. Escríbenos y te damos 7 días de prueba.</p></details>
     </div>
   </div>
@@ -486,9 +515,9 @@
     <h2 class="big reveal late" data-i18n="dl.title">Tu negocio, en orden.</h2>
     <p class="sub reveal later" data-i18n="dl.sub">Descárgalo gratis y empieza a vender hoy.</p>
     <div class="reveal later" style="margin-top:34px">
-      <a href="https://github.com/SMH295/your-business/releases/download/v1.2.8/Your-Business-Setup-1.2.8.exe" class="btn btn-g" data-i18n="dl.cta">Descargar para Windows</a>
+      <a href="https://github.com/SMH295/your-business/releases/download/v1.2.9/Your-Business-Setup-1.2.9.exe" class="btn btn-g" data-i18n="dl.cta">Descargar para Windows</a>
     </div>
-    <div class="chips"><span>Windows 10 / 11</span><span>64-bit</span><span>v1.2.8</span></div>
+    <div class="chips"><span>Windows 10 / 11</span><span>64-bit</span><span>v1.2.9</span></div>
     <p class="smart" data-i18n-html="dl.smart">Si Windows muestra «Windows protegió su PC», toca <strong>Más información</strong> y luego <strong>Ejecutar de todos modos</strong>.</p>
   </div>
 </section>
@@ -528,7 +557,11 @@ const I18N = {
     'feat.ai.q': 'What sold best this week?', 'feat.ai.a': 'Salchipapa. You sell twice as much on Fridays: get ready.',
     'feat.ai.t': 'Ask the AI.', 'feat.ai.p': 'Advice based on your own sales.',
     'feat.lang.t': '24 languages.', 'feat.lang.p': 'The app speaks yours.',
-    'feat.data.t': 'Your data is yours.', 'feat.data.p': 'Your sales are stored on your computer.',
+    'feat.data.t': 'Your data is yours.', 'feat.data.p': 'Your sales are stored on your computer. With Business, also in the cloud so you can see them from your main register.',
+    'feat.cajas.tag': 'BUSINESS', 'feat.cajas.t': 'All your registers, one panel.', 'feat.cajas.p': 'Use several computers with one account. From the main register you see every register’s sales and orders and change prices for all of them.',
+    'feat.cajas.r1': 'Register 1', 'feat.cajas.r2': 'Downtown branch', 'feat.cajas.total': 'Whole business',
+    'li.cajas': 'Unlimited registers with one account', 'li.adminPanel': 'Admin panel: sales, orders and products of every register',
+    'faq.5.q': 'Can I have several registers or branches?', 'faq.5.a': 'Yes, with the Business plan. Install the app on each computer and sign in with the same account; the main register approves each one and sees them all. Every register keeps selling even if the internet goes down.',
     'feat.csv.t': 'Export to Excel.', 'feat.csv.p': 'Hand your sales to your accountant.',
     'how.title': 'Ready in minutes.', 'how.1.t': 'Download', 'how.1.p': 'Install it on your Windows computer.',
     'how.2.t': 'Add your products', 'how.2.p': 'Name and price. That’s it.', 'how.3.t': 'Start selling', 'how.3.p': 'Tap, charge, done.',

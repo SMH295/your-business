@@ -11,7 +11,13 @@ const RESET_MAX_TRIES = 5;
 const EMAIL_RE =/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EVENT_NAME_RE = /^[a-z0-9_]{1,40}$/;
 
-type User = { id: string; email: string; password_hash: string; device_id: string; failed_logins: number; locked_until: number };
+type User = {
+	id: string; email: string; password_hash: string; device_id: string; failed_logins: number; locked_until: number;
+	license_key: string | null; tier: string; tier_expires: number | null;
+};
+type Device = { id: string; name: string; status: "pending" | "active" | "removed"; is_admin: number; created_at: number; last_seen: number };
+// Fila de sesión: la cuenta más la caja que la abrió (NULL en sesiones de antes de las cajas).
+type SessionUser = User & { token_hash: string; session_device: string | null; device_name: string | null; device_status: string | null; is_admin: number | null };
 
 class HttpError extends Error {
 	constructor(public status: number, public code: string) { super(code); }
@@ -59,23 +65,39 @@ const requireDevice = (v: unknown) => {
 
 const publicUser = (u: Pick<User, "id" | "email">) => ({ id: u.id, email: u.email });
 
-async function createSession(userId: string) {
+async function createSession(userId: string, deviceId: string) {
 	const token = newToken();
 	const now = Date.now();
-	await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
-		.bind(await sha256(token), userId, now + SESSION_TTL, now).run();
+	await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, device_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
+		.bind(await sha256(token), userId, deviceId, now + SESSION_TTL, now).run();
 	return token;
 }
 
-async function sessionUser(req: Request): Promise<User & { token_hash: string }> {
+// Negocios (o Empresarial) vigente: varias cajas y panel de administrador.
+const MULTI_TIERS = ["negocios", "empresarial"];
+const LICENSE_GRACE = 7 * DAY;
+const hasMultiCaja = (u: Pick<User, "tier" | "tier_expires">) =>
+	MULTI_TIERS.includes(u.tier) && (u.tier_expires == null || Date.now() < u.tier_expires + LICENSE_GRACE);
+
+async function sessionUser(req: Request): Promise<SessionUser> {
 	const token = req.headers.get("authorization")?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];
 	if (!token) throw new HttpError(401, "unauthorized");
 	const row = await env.DB.prepare(
-		"SELECT u.*, s.token_hash FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
-	).bind(await sha256(token), Date.now()).first<User & { token_hash: string }>();
+		`SELECT u.*, s.token_hash, s.device_id AS session_device, d.name AS device_name, d.status AS device_status, d.is_admin
+		 FROM sessions s JOIN users u ON u.id = s.user_id
+		 LEFT JOIN devices d ON d.user_id = s.user_id AND d.id = s.device_id
+		 WHERE s.token_hash = ? AND s.expires_at > ?`,
+	).bind(await sha256(token), Date.now()).first<SessionUser>();
 	if (!row) throw new HttpError(401, "unauthorized");
+	if (row.session_device) {
+		if (row.device_status !== "active") throw new HttpError(403, "device_removed");
+		// Si el plan Negocios vence, las cajas extra dejan de funcionar; la administradora sigue.
+		if (!row.is_admin && !hasMultiCaja(row)) throw new HttpError(403, "plan_required");
+	}
 	return row;
 }
+
+const publicDevice = (u: SessionUser) => ({ name: u.device_name ?? "Caja principal", is_admin: u.session_device ? !!u.is_admin : true });
 
 async function register(req: Request): Promise<Response> {
 	const b = await body(req);
@@ -83,15 +105,19 @@ async function register(req: Request): Promise<Response> {
 	const password = checkPassword(b.password);
 	const deviceId = requireDevice(b.deviceId);
 	const id = newUserId();
+	const now = Date.now();
 	try {
-		await env.DB.prepare(
-			"INSERT INTO users (id, email, email_key, password_hash, device_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-		).bind(id, email, emailKey(email), await hashPassword(password), deviceId, Date.now()).run();
+		await env.DB.batch([
+			env.DB.prepare("INSERT INTO users (id, email, email_key, password_hash, device_id, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+				.bind(id, email, emailKey(email), await hashPassword(password), deviceId, now),
+			env.DB.prepare("INSERT INTO devices (user_id, id, name, status, is_admin, created_at, last_seen) VALUES (?, ?, 'Caja principal', 'active', 1, ?, ?)")
+				.bind(id, deviceId, now, now),
+		]);
 	} catch (e) {
 		if (String(e).includes("UNIQUE")) throw new HttpError(409, "email_in_use");
 		throw e;
 	}
-	return json({ token: await createSession(id), user: { id, email } }, 201);
+	return json({ token: await createSession(id, deviceId), user: { id, email }, device: { name: "Caja principal", is_admin: true } }, 201);
 }
 
 async function login(req: Request): Promise<Response> {
@@ -112,9 +138,21 @@ async function login(req: Request): Promise<Response> {
 		}
 		throw new HttpError(401, "invalid_credentials");
 	}
-	if (user.device_id !== deviceId) throw new HttpError(403, "device_mismatch");
 	if (user.failed_logins) await env.DB.prepare("UPDATE users SET failed_logins = 0 WHERE id = ?").bind(user.id).run();
-	return json({ token: await createSession(user.id), user: publicUser(user) });
+
+	const device = await env.DB.prepare("SELECT * FROM devices WHERE user_id = ? AND id = ?").bind(user.id, deviceId).first<Device>();
+	if (!device) {
+		if (!hasMultiCaja(user)) throw new HttpError(403, "device_mismatch");
+		// Computador nuevo en una cuenta Negocios: queda en espera hasta que la caja administradora lo apruebe.
+		const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM devices WHERE user_id = ?").bind(user.id).first<{ n: number }>())!.n;
+		await env.DB.prepare("INSERT INTO devices (user_id, id, name, status, is_admin, created_at, last_seen) VALUES (?, ?, ?, 'pending', 0, ?, ?)")
+			.bind(user.id, deviceId, `Caja ${n + 1}`, now, now).run();
+		throw new HttpError(403, "device_pending");
+	}
+	if (device.status === "pending") throw new HttpError(403, "device_pending");
+	if (device.status === "removed") throw new HttpError(403, "device_removed");
+	if (!device.is_admin && !hasMultiCaja(user)) throw new HttpError(403, "plan_required");
+	return json({ token: await createSession(user.id, deviceId), user: publicUser(user), device: { name: device.name, is_admin: !!device.is_admin } });
 }
 
 async function changePassword(req: Request): Promise<Response> {
@@ -251,6 +289,213 @@ async function telemetry(req: Request): Promise<Response> {
 	return new Response(null, { status: 204 });
 }
 
+// ─── Licencias ────────────────────────────────────────────────────────────────
+// Misma llave pública con la que la app verifica las claves YB1-.
+const LICENSE_PUBLIC_KEY = "salFzThZYuhzlElqLbiaLx8Eqhq0lNzuly1rV9SbJWg=";
+// Solo para las pruebas locales (test/smoke.mjs firma con su pareja); nunca vale fuera de localhost.
+const TEST_LICENSE_PUBLIC_KEY = "AQrnCfFLpfUdY9muPhjyic9UVWJvn3pzPzho0BjLioI=";
+const TIERS = ["pro", "negocios", "empresarial"];
+
+const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const b64url = (s: string) => b64(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (s.length % 4)) % 4));
+
+async function verifyLicense(key: string, email: string, local: boolean): Promise<{ tier: string; expires: number | null }> {
+	const m = key.match(/^YB1-([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/);
+	if (!m) throw new HttpError(400, "invalid_license");
+	const payload = b64url(m[1]);
+	const sig = b64url(m[2]);
+	let ok = false;
+	for (const pub of local ? [LICENSE_PUBLIC_KEY, TEST_LICENSE_PUBLIC_KEY] : [LICENSE_PUBLIC_KEY]) {
+		const k = await crypto.subtle.importKey("raw", b64(pub), { name: "Ed25519" }, false, ["verify"]);
+		if (await crypto.subtle.verify("Ed25519", k, sig, payload)) { ok = true; break; }
+	}
+	if (!ok) throw new HttpError(400, "invalid_license");
+	let p: { email?: string; tier?: string; expires_at?: string | null };
+	try { p = JSON.parse(new TextDecoder().decode(payload)); } catch { throw new HttpError(400, "invalid_license"); }
+	if (typeof p.email !== "string" || p.email.trim().toLowerCase() !== email.toLowerCase()) throw new HttpError(400, "email_mismatch");
+	if (!TIERS.includes(p.tier ?? "")) throw new HttpError(400, "invalid_license");
+	const expires = p.expires_at ? Date.parse(p.expires_at) : null;
+	if (expires !== null && (Number.isNaN(expires) || Date.now() > expires + LICENSE_GRACE)) throw new HttpError(400, "license_expired");
+	return { tier: p.tier!, expires };
+}
+
+async function registerLicense(req: Request): Promise<Response> {
+	const user = await sessionUser(req);
+	const key = str((await body(req)).key, 2000);
+	const { tier, expires } = await verifyLicense(key, user.email, new URL(req.url).hostname === "localhost");
+	await env.DB.prepare("UPDATE users SET license_key = ?, tier = ?, tier_expires = ? WHERE id = ?").bind(key, tier, expires, user.id).run();
+	return json({ tier, multi: hasMultiCaja({ tier, tier_expires: expires }) });
+}
+
+// ─── Cajas ────────────────────────────────────────────────────────────────────
+async function multiUser(req: Request) {
+	const u = await sessionUser(req);
+	if (!hasMultiCaja(u)) throw new HttpError(403, "plan_required");
+	return u;
+}
+async function adminUser(req: Request) {
+	const u = await multiUser(req);
+	// Sesiones de antes de las cajas no tienen caja: eran del único computador, el administrador.
+	if (u.session_device && !u.is_admin) throw new HttpError(403, "admin_only");
+	return u;
+}
+const deviceOf = (u: SessionUser) => u.session_device ?? u.device_id;
+const cajaName = (v: unknown) => {
+	const n = str(v, 40).trim();
+	if (!n) throw new HttpError(400, "invalid_name");
+	return n;
+};
+
+async function listDevices(req: Request): Promise<Response> {
+	const u = await adminUser(req);
+	const { results } = await env.DB.prepare(
+		"SELECT id, name, status, is_admin, created_at, last_seen FROM devices WHERE user_id = ? AND status != 'removed' ORDER BY is_admin DESC, created_at",
+	).bind(u.id).all<Device>();
+	return json({ devices: results.map((d) => ({ ...d, is_admin: !!d.is_admin, current: d.id === deviceOf(u) })) });
+}
+
+async function changeDevice(req: Request, action: "approve" | "rename" | "remove"): Promise<Response> {
+	const u = await adminUser(req);
+	const b = await body(req);
+	const id = str(b.id, 100);
+	const d = await env.DB.prepare("SELECT * FROM devices WHERE user_id = ? AND id = ?").bind(u.id, id).first<Device>();
+	if (!d || d.status === "removed") throw new HttpError(404, "device_not_found");
+	if (action === "approve") {
+		if (d.status !== "pending") throw new HttpError(409, "not_pending");
+		await env.DB.prepare("UPDATE devices SET status = 'active', name = ? WHERE user_id = ? AND id = ?").bind(cajaName(b.name ?? d.name), u.id, id).run();
+	} else if (action === "rename") {
+		await env.DB.prepare("UPDATE devices SET name = ? WHERE user_id = ? AND id = ?").bind(cajaName(b.name), u.id, id).run();
+	} else {
+		if (d.is_admin) throw new HttpError(409, "cannot_remove_admin");
+		await env.DB.batch([
+			env.DB.prepare("UPDATE devices SET status = 'removed' WHERE user_id = ? AND id = ?").bind(u.id, id),
+			env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND device_id = ?").bind(u.id, id),
+		]);
+	}
+	return json({ ok: true });
+}
+
+// ─── Sincronización (caja → nube) ────────────────────────────────────────────
+const SQL_TIME_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+const MAX_BATCH = 100;
+const num = (v: unknown, max = 1e10) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : null);
+const time = (v: unknown) => {
+	const t = str(v, 19);
+	if (!SQL_TIME_RE.test(t)) throw new HttpError(400, "invalid_sync");
+	return t;
+};
+const ids = (v: unknown) => {
+	const a = Array.isArray(v) ? v : [];
+	if (a.length > MAX_BATCH || a.some((x) => !Number.isInteger(x))) throw new HttpError(400, "invalid_sync");
+	return a as number[];
+};
+
+async function syncPush(req: Request): Promise<Response> {
+	const u = await multiUser(req);
+	const dev = deviceOf(u);
+	const b = await body(req);
+	const sales = Array.isArray(b.sales) ? b.sales : [];
+	const orders = Array.isArray(b.orders) ? b.orders : [];
+	const delSales = ids(b.deletedSales);
+	const delOrders = ids(b.deletedOrders);
+	if (sales.length > MAX_BATCH || orders.length > MAX_BATCH) throw new HttpError(400, "invalid_sync");
+
+	const stmts = [env.DB.prepare("UPDATE devices SET last_seen = ? WHERE user_id = ? AND id = ?").bind(Date.now(), u.id, dev)];
+	for (const v of sales) {
+		const id = v?.local_id, n = num(v?.numero_orden, 1e7), total = num(v?.total), detalle = str(v?.detalle, 20000);
+		if (!Number.isInteger(id) || n === null || total === null || !detalle) throw new HttpError(400, "invalid_sync");
+		stmts.push(env.DB.prepare(
+			"INSERT OR IGNORE INTO cloud_sales (user_id, device_id, local_id, numero_orden, fecha_hora, total, detalle) VALUES (?, ?, ?, ?, ?, ?, ?)",
+		).bind(u.id, dev, id, n, time(v.fecha_hora), total, detalle));
+	}
+	for (const o of orders) {
+		const id = o?.local_id;
+		if (!Number.isInteger(id)) throw new HttpError(400, "invalid_sync");
+		stmts.push(env.DB.prepare(
+			"INSERT INTO cloud_orders (user_id, device_id, local_id, numero_orden, total, detalle, nota, hecho, creado_en) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+			"ON CONFLICT (user_id, device_id, local_id) DO UPDATE SET nota = excluded.nota, hecho = excluded.hecho",
+		).bind(u.id, dev, id, num(o.numero_orden, 1e7), num(o.total), str(o.detalle, 20000) || null, str(o.nota, 1000), o.hecho ? 1 : 0, time(o.creado_en)));
+	}
+	for (const id of delSales) stmts.push(env.DB.prepare("DELETE FROM cloud_sales WHERE user_id = ? AND device_id = ? AND local_id = ?").bind(u.id, dev, id));
+	for (const id of delOrders) stmts.push(env.DB.prepare("DELETE FROM cloud_orders WHERE user_id = ? AND device_id = ? AND local_id = ?").bind(u.id, dev, id));
+	await env.DB.batch(stmts);
+	return json({ ok: true });
+}
+
+// ─── Catálogo del negocio ─────────────────────────────────────────────────────
+const productFields = (b: Record<string, unknown>) => {
+	const nombre = str(b.nombre, 100).trim();
+	const precio = num(b.precio, 1e9);
+	if (!nombre || !precio) throw new HttpError(400, "invalid_product");
+	return { nombre, precio };
+};
+const listProducts = async (userId: string) =>
+	(await env.DB.prepare("SELECT id, nombre, precio FROM cloud_products WHERE user_id = ? AND deleted = 0 ORDER BY nombre").bind(userId).all()).results;
+
+async function getProducts(req: Request): Promise<Response> {
+	const u = await multiUser(req);
+	// Las cajas lo piden cada pocos minutos: sirve también de "última conexión".
+	await env.DB.prepare("UPDATE devices SET last_seen = ? WHERE user_id = ? AND id = ?").bind(Date.now(), u.id, deviceOf(u)).run();
+	return json({ products: await listProducts(u.id) });
+}
+
+async function changeProducts(req: Request): Promise<Response> {
+	const u = await adminUser(req);
+	const b = await body(req);
+	const now = Date.now();
+	if (b.action === "seed") {
+		// Primera vez: el catálogo de la caja administradora pasa a ser el del negocio (solo si la nube está vacía).
+		const items = Array.isArray(b.products) ? b.products : [];
+		if (items.length > 1000) throw new HttpError(400, "invalid_product");
+		const has = await env.DB.prepare("SELECT 1 FROM cloud_products WHERE user_id = ? LIMIT 1").bind(u.id).first();
+		if (!has && items.length) {
+			const stmts = items.map((p) => {
+				const { nombre, precio } = productFields(p ?? {});
+				return env.DB.prepare("INSERT INTO cloud_products (user_id, nombre, precio, updated_at) VALUES (?, ?, ?, ?)").bind(u.id, nombre, precio, now);
+			});
+			for (let i = 0; i < stmts.length; i += MAX_BATCH) await env.DB.batch(stmts.slice(i, i + MAX_BATCH));
+		}
+	} else if (b.action === "create") {
+		const { nombre, precio } = productFields(b);
+		await env.DB.prepare("INSERT INTO cloud_products (user_id, nombre, precio, updated_at) VALUES (?, ?, ?, ?)").bind(u.id, nombre, precio, now).run();
+	} else if (b.action === "update") {
+		const { nombre, precio } = productFields(b);
+		const r = await env.DB.prepare("UPDATE cloud_products SET nombre = ?, precio = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted = 0")
+			.bind(nombre, precio, now, Number(b.id), u.id).run();
+		if (!r.meta.changes) throw new HttpError(404, "product_not_found");
+	} else if (b.action === "delete") {
+		const r = await env.DB.prepare("UPDATE cloud_products SET deleted = 1, updated_at = ? WHERE id = ? AND user_id = ? AND deleted = 0")
+			.bind(now, Number(b.id), u.id).run();
+		if (!r.meta.changes) throw new HttpError(404, "product_not_found");
+	} else throw new HttpError(400, "invalid_product");
+	return json({ products: await listProducts(u.id) });
+}
+
+// ─── Panel del administrador ──────────────────────────────────────────────────
+async function adminSummary(req: Request): Promise<Response> {
+	const u = await adminUser(req);
+	const q = new URL(req.url).searchParams;
+	const from = time(q.get("from")), to = time(q.get("to")); // límites del día local, ya pasados a UTC por la app
+	const [byDevice, sales] = await env.DB.batch([
+		env.DB.prepare(
+			"SELECT device_id, COUNT(*) AS count, COALESCE(SUM(total), 0) AS total FROM cloud_sales WHERE user_id = ? AND fecha_hora >= ? AND fecha_hora < ? GROUP BY device_id",
+		).bind(u.id, from, to),
+		env.DB.prepare(
+			"SELECT device_id, numero_orden, fecha_hora, total, detalle FROM cloud_sales WHERE user_id = ? AND fecha_hora >= ? AND fecha_hora < ? ORDER BY fecha_hora DESC LIMIT 200",
+		).bind(u.id, from, to),
+	]);
+	return json({ byDevice: byDevice.results, sales: sales.results });
+}
+
+async function adminBoard(req: Request): Promise<Response> {
+	const u = await adminUser(req);
+	const since = new Date(Date.now() - DAY).toISOString().replace("T", " ").slice(0, 19);
+	const { results } = await env.DB.prepare(
+		"SELECT device_id, local_id, numero_orden, total, detalle, nota, hecho, creado_en FROM cloud_orders WHERE user_id = ? AND creado_en >= ? AND hecho = 0 ORDER BY creado_en LIMIT 300",
+	).bind(u.id, since).all();
+	return json({ orders: results });
+}
+
 export default {
 	async fetch(req: Request): Promise<Response> {
 		const { pathname } = new URL(req.url);
@@ -265,12 +510,29 @@ export default {
 					await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(u.token_hash).run();
 					return json({ ok: true });
 				}
-				case "GET /auth/me": return json({ user: publicUser(await sessionUser(req)) });
+				case "GET /auth/me": {
+					const u = await sessionUser(req);
+					return json({ user: publicUser(u), device: publicDevice(u) });
+				}
 				case "POST /auth/password": return await changePassword(req);
 				case "POST /auth/email": return await changeEmail(req);
 				case "POST /auth/reset/request": return await resetRequest(req);
 				case "POST /auth/reset/confirm": return await resetConfirm(req);
 				case "POST /telemetry": return await telemetry(req);
+				case "POST /license": return await registerLicense(req);
+				case "GET /license": {
+					const u = await sessionUser(req);
+					return json({ key: u.license_key, tier: u.tier, multi: hasMultiCaja(u), device: publicDevice(u) });
+				}
+				case "GET /devices": return await listDevices(req);
+				case "POST /devices/approve": return await changeDevice(req, "approve");
+				case "POST /devices/rename": return await changeDevice(req, "rename");
+				case "POST /devices/remove": return await changeDevice(req, "remove");
+				case "POST /sync/push": return await syncPush(req);
+				case "GET /products": return await getProducts(req);
+				case "POST /products": return await changeProducts(req);
+				case "GET /admin/summary": return await adminSummary(req);
+				case "GET /admin/board": return await adminBoard(req);
 				default: return json({ error: "not_found" }, 404);
 			}
 		} catch (e) {
