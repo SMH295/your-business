@@ -409,10 +409,18 @@ function registerHandlers() {
     } catch (err) { console.error('ventas:getToday', err); throw err }
   })
 
+  // Siguiente número del día = el mayor ya usado hoy + 1 (no el conteo), así borrar una venta
+  // nunca hace que se repita un número. También mira el Tablero, porque al borrar una venta
+  // su pedido sigue ahí con ese número.
   ipcMain.handle('ventas:getNextOrder', () => {
     try {
       return userDb
-        .prepare("SELECT COUNT(*) + 1 as next FROM ventas WHERE DATE(fecha_hora,'localtime') = DATE('now','localtime')")
+        .prepare(`
+          SELECT MAX(
+            COALESCE((SELECT MAX(numero_orden) FROM ventas  WHERE DATE(fecha_hora,'localtime') = DATE('now','localtime')), 0),
+            COALESCE((SELECT MAX(numero_orden) FROM pedidos WHERE DATE(creado_en,'localtime')  = DATE('now','localtime')), 0)
+          ) + 1 as next
+        `)
         .get().next
     } catch (err) { console.error('ventas:getNextOrder', err); throw err }
   })
