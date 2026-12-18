@@ -6,3 +6,8 @@ landing/YourBusiness-Setup.exe
 .env
 .gstack/
 .cloudflare/
+
+# Archivos de trabajo locales (anuncios, respaldos con datos del negocio, notas)
+trabajo/
+.agents/
+.wrangler/
