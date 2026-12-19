@@ -13,7 +13,7 @@ export function insights(ctx, businessType) {
   const f = ctx.forecast(7)
   if (f.ok && f.total > 0) {
     const last = dailySeries(ctx.all, addDays(ctx.today, -7), addDays(ctx.today, -1)).reduce((s, d) => s + d.value, 0)
-    add('forecast', 'forecast7', 90, { low: p(f.low, 'money'), high: p(f.high, 'money'), last: p(last, 'money'), model: p(f.model, 'model'), weeks: p(f.folds, 'count') })
+    add('forecast', 'forecast7', 90, { low: p(f.low, 'about'), high: p(f.high, 'about'), last: p(last, 'money'), model: p(f.model, 'model'), weeks: p(f.folds, 'count') })
   }
 
   // Cambio frente al período anterior, con su explicación: ¿más ventas o ventas más grandes?, ¿qué producto?
@@ -41,8 +41,8 @@ export function insights(ctx, businessType) {
     if (best && ctx.by('product').size >= 3) add('bestProfit', 'profitProduct', 62, { product: p(best[0], 'product'), amount: p(MEASURES.profit(best[1]), 'money'), margin: p(MEASURES.margin(best[1]), 'pct') })
   }
 
-  const wd = bestWeekday(ctx.history().slice(-182))
-  if (wd) add('weekday', 'weekday', 60 + Math.min(15, wd.lift * 20), { dow: p(wd.dow, 'dow'), pct: p(wd.lift, 'pct'), avg: p(wd.avg, 'money'), rest: p(wd.rest, 'money') })
+  const wd = bestWeekday(ctx.halfYear())
+  if (wd) add('weekday', 'weekday', 60 + Math.min(15, wd.lift * 20), { dow: p(wd.dow, 'dow'), pct: p(wd.lift, 'pct'), avg: p(wd.avg, 'about'), rest: p(wd.rest, 'about') })
 
   if (all?.count >= 50 && ctx.filters.hour === undefined) {
     const h = peakHours(ctx.by('hour'))
@@ -50,7 +50,8 @@ export function insights(ctx, businessType) {
   }
 
   const b = basket(ctx)
-  if (b.ok && b.pairs[0]) add('pair', 'pairs', 64, { a: p(b.pairs[0].a, 'product'), b: p(b.pairs[0].b, 'product'), pct: p(b.pairs[0].confidence, 'pct'), n: p(b.pairs[0].count, 'count') })
+  const only = ctx.filters.product, pair = b.ok && b.pairs.find((x) => !only || x.a === only || x.b === only)
+  if (pair) add('pair', 'pairs', 64, { a: p(pair.a, 'product'), b: p(pair.b, 'product'), pct: p(pair.confidence, 'pct'), n: p(pair.count, 'count') })
 
   if (ctx.prev) {
     const solid = movers(ctx.by('product'), ctx.byPrev('product')).filter((m) => m.solid)
@@ -68,7 +69,7 @@ export function insights(ctx, businessType) {
   const an = ANALYSES.find((a) => a.id === 'anomalies')
   if (!an.needs(ctx)) {
     const recent = ctx.once('anom').days.find((d) => d.day >= addDays(ctx.today, -14))
-    if (recent) add(recent.value > recent.usual ? 'dayHigh' : 'dayLow', 'anomalies', 68, { day: p(recent.day, 'dayLong'), value: p(recent.value, 'money'), usual: p(recent.usual, 'money') })
+    if (recent) add(recent.value > recent.usual ? 'dayHigh' : 'dayLow', 'anomalies', 68, { day: p(recent.day, 'dayLong'), value: p(recent.value, 'money'), usual: p(recent.usual, 'about') })
   }
 
   const first = defaultPanel(businessType)

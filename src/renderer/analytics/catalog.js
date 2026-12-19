@@ -2,7 +2,7 @@
 import { localDateStr } from '../dates.js'
 import { addDays, aggregate, dailySeries, filterWhat, MEASURES, UNITS } from './prepare.js'
 import { forecast } from './forecast.js'
-import { anomalies, pairs, movers, stopped, pareto } from './patterns.js'
+import { anomalies, pairs, movers, stopped, pareto, byWeekday } from './patterns.js'
 
 export const PERIODS = [7, 28, 91, 364] // múltiplos de 7: el período anterior tiene los mismos días de la semana
 
@@ -27,6 +27,7 @@ export function context(data, filters, now = new Date()) {
     byPrev: (k) => once('p' + k, () => aggregate(prev ?? [], k)),
     // Historia completa en días cerrados (hoy todavía no termina). Empieza en la primera venta del negocio.
     history: () => once('h', () => (first && first <= yesterday ? dailySeries(all, first, yesterday) : [])),
+    halfYear: () => once('h6', () => (first && first <= yesterday ? dailySeries(all, first, yesterday).slice(-182) : [])),
     forecast: (h) => once('f' + h, () => forecast(once('h', () => (first && first <= yesterday ? dailySeries(all, first, yesterday) : [])), h)),
   }
 }
@@ -88,13 +89,19 @@ export const ANALYSES = [
       return { type: 'heat', unit: 'money', hours: Array.from({ length: h1 - h0 + 1 }, (_, i) => h0 + i), rows: ORDER.dow.map((d) => ({ dow: d, cells: Array.from({ length: h1 - h0 + 1 }, (_, i) => m.get(d * 24 + h0 + i) ?? 0) })) }
     },
   },
-  { id: 'weekday', group: 'sales', icon: '🗓', needs: needSales, build: bars('dow', 'revenue') },
+  {
+    id: 'weekday', group: 'sales', icon: '📅', needs: (ctx) => (ctx.halfYear().some((d) => d.value > 0) ? null : { key: 'sales' }),
+    build: (ctx) => {
+      const all = byWeekday(ctx.halfYear())
+      return { type: 'bars', unit: 'money', rows: ORDER.dow.map((d) => row('dow', d, all[d].length ? all[d].reduce((a, b) => a + b, 0) / all[d].length : 0)) }
+    },
+  },
   { id: 'hours', group: 'sales', icon: '⏰', needs: needSales, build: bars('hour', 'count') },
   { id: 'ticket', group: 'sales', icon: '🧾', needs: needSales, build: (ctx) => line(ctx, ctx.filters.days > 100 ? 'month' : 'day', 'ticket') },
   { id: 'devices', group: 'sales', icon: '🏪', needs: needDevices, build: bars('device', 'revenue') },
   { id: 'topProducts', group: 'products', icon: '⭐', needs: needSales, build: bars('product', 'revenue') },
   { id: 'topUnits', group: 'products', icon: '📦', needs: needSales, build: bars('product', 'units') },
-  { id: 'categories', group: 'products', icon: '🏷', needs: needCats, build: bars('category', 'revenue') },
+  { id: 'categories', group: 'products', icon: '🏷️', needs: needCats, build: bars('category', 'revenue') },
   {
     id: 'movers', group: 'products', icon: '🔀', needs: needPrev,
     build: (ctx) => ({ type: 'change', rows: movers(ctx.by('product'), ctx.byPrev('product')).slice(0, 10).map((r) => row('product', r.key, r.now - r.before, { now: r.now, before: r.before })) }),
@@ -129,7 +136,7 @@ export const ANALYSES = [
     },
   })),
   {
-    id: 'demand', group: 'future', icon: '🛍', needs: (ctx) => lack('forecast', ctx.forecast(7)),
+    id: 'demand', group: 'future', icon: '🛍️', needs: (ctx) => lack('forecast', ctx.forecast(7)),
     build: (ctx) => ({ type: 'table', cols: ['product', 'expected', 'range'], note: { key: 'demand' }, rows: demand(ctx).map((r) => ({ key: r.key, cells: [{ v: r.key, f: 'product' }, { v: Math.round(r.total), f: 'count' }, { v: [Math.floor(r.low), Math.ceil(r.high)], f: 'range' }] })) }),
   },
   {

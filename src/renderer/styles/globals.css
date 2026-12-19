@@ -33,3 +33,7 @@ body {
   display: flex;
   flex-direction: column;
 }
+
+/* Gráficos (Inteligencia). Colores comprobados para contraste en tarjeta blanca y gris oscura. */
+.viz      { --viz: #059669; --viz-ref: #9CA3AF; --viz-down: #DC3C3D; --viz-grid: #E5E7EB; --viz-axis: #C2C7CF; --viz-ink: #4B5563; --viz-surface: #FFFFFF; --viz-cell: 5, 150, 105; }
+.dark .viz { --viz: #10B981; --viz-ref: #6B7280; --viz-down: #EB6263; --viz-grid: #374151; --viz-axis: #4B5563; --viz-ink: #9CA3AF; --viz-surface: #1F2937; --viz-cell: 16, 185, 129; }

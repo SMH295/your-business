@@ -9,14 +9,14 @@ const parseUtc = (s) => new Date(s.replace(' ', 'T') + 'Z')
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const productos = [
-  { id: 1, nombre: 'Hamburguesa clásica', precio: 18000 },
-  { id: 2, nombre: 'Hamburguesa doble', precio: 24000 },
-  { id: 3, nombre: 'Perro caliente', precio: 12000 },
-  { id: 4, nombre: 'Salchipapa', precio: 15000 },
-  { id: 5, nombre: 'Papas fritas', precio: 7000 },
-  { id: 6, nombre: 'Gaseosa 400 ml', precio: 4000 },
-  { id: 7, nombre: 'Jugo natural', precio: 6000 },
-  { id: 8, nombre: 'Combo familiar', precio: 55000 },
+  { id: 1, nombre: 'Hamburguesa clásica', precio: 18000, costo: 8200, categoria: 'Comidas' },
+  { id: 2, nombre: 'Hamburguesa doble', precio: 24000, costo: 12500, categoria: 'Comidas' },
+  { id: 3, nombre: 'Perro caliente', precio: 12000, costo: 5600, categoria: 'Comidas' },
+  { id: 4, nombre: 'Salchipapa', precio: 15000, costo: 6100, categoria: 'Comidas' },
+  { id: 5, nombre: 'Papas fritas', precio: 7000, costo: 2300, categoria: 'Acompañantes' },
+  { id: 6, nombre: 'Gaseosa 400 ml', precio: 4000, costo: 2200, categoria: 'Bebidas' },
+  { id: 7, nombre: 'Jugo natural', precio: 6000, costo: 2600, categoria: 'Bebidas' },
+  { id: 8, nombre: 'Combo familiar', precio: 55000, costo: 33000, categoria: 'Combos' },
 ]
 let nextProductId = 9
 
@@ -33,10 +33,11 @@ function makeDetalle() {
   const items = []
   const n = 1 + Math.floor(rnd() * 3)
   for (let i = 0; i < n; i++) {
-    const p = productos[Math.floor(rnd() * productos.length)]
+    // Some products sell more, and fries often go with the classic burger, so the demo has patterns to show.
+    const p = items[0]?.id === 1 && rnd() < 0.6 ? productos[4] : productos[Math.floor(rnd() ** 1.5 * productos.length)]
     const ex = items.find((x) => x.id === p.id)
     if (ex) { ex.cantidad++; ex.subtotal = ex.cantidad * ex.precio }
-    else items.push({ id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1 + Math.floor(rnd() * 2), subtotal: 0 })
+    else items.push({ id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1 + Math.floor(rnd() * 2), subtotal: 0, costo: p.costo, categoria: p.categoria })
   }
   items.forEach((x) => { x.subtotal = x.cantidad * x.precio })
   return items
@@ -44,20 +45,20 @@ function makeDetalle() {
 
 function addVenta(date, numero_orden) {
   const items = makeDetalle()
-  const v = { id: nextVentaId++, numero_orden, fecha_hora: sqlUtc(date), total: items.reduce((s, x) => s + x.subtotal, 0), detalle: JSON.stringify(items) }
+  const v = { id: nextVentaId++, device_id: rnd() < 0.6 ? 'demo-admin' : 'demo-centro', numero_orden, fecha_hora: sqlUtc(date), total: items.reduce((s, x) => s + x.subtotal, 0), detalle: JSON.stringify(items) }
   ventas.push(v)
   return v
 }
 
-// Past 40 days: busier on Fridays and weekends, a few closed days.
+// Past 120 days: busier on Fridays and weekends, a few closed days, slowly growing.
 const now = new Date()
-for (let back = 40; back >= 1; back--) {
+for (let back = 120; back >= 1; back--) {
   const day = new Date(now); day.setDate(day.getDate() - back)
   const dow = day.getDay()
   if (dow === 1 && rnd() < 0.7) continue
-  const count = 5 + Math.floor(rnd() * 6) + (dow === 5 || dow === 6 ? 6 : 0) + (dow === 0 ? 3 : 0)
+  const count = 5 + Math.floor((120 - back) / 30) + Math.floor(rnd() * 6) + (dow === 5 || dow === 6 ? 6 : 0) + (dow === 0 ? 3 : 0)
   for (let i = 0; i < count; i++) {
-    const t = new Date(day); t.setHours(11 + Math.floor(rnd() * 10), Math.floor(rnd() * 60), Math.floor(rnd() * 60), 0)
+    const t = new Date(day); t.setHours(11 + Math.floor((rnd() + rnd()) * 5.5), Math.floor(rnd() * 60), Math.floor(rnd() * 60), 0)
     addVenta(t, i + 1)
   }
 }
@@ -76,7 +77,11 @@ today().slice(-3).forEach((v, i) => {
 
 const notes = {}
 const config = { geminiKey: 'demo' }
-let negocio = { id: 1, nombre: 'Mi Hamburguesería' }
+let negocio = { id: 1, nombre: 'Mi Hamburguesería', tipo: 'comidas' }
+let panel = null
+const images = {}
+let nextImage = 1
+const saveImage = (d) => { const id = `img${nextImage++}`; images[id] = d; return id }
 let consent = false
 const user = { id: 'demo', email: 'demo@yourbusinesspos.com' }
 const ents = { tier: 'negocios', plan: 'mensual', valid: true, grace: false, founder: false, expires_at: null }
@@ -111,17 +116,18 @@ export function installMockApi() {
     },
     negocio: {
       get: async () => ({ ...negocio }),
-      create: async (d) => (negocio = { id: 1, nombre: d.nombre }),
-      update: async (d) => (negocio = { ...negocio, nombre: d.nombre }),
+      create: async (d) => (negocio = { id: 1, ...d }),
+      update: async (d) => (negocio = { ...negocio, ...d }),
     },
     productos: {
       getAll: async () => [...productos].sort((a, b) => a.nombre.localeCompare(b.nombre)).map((p) => ({ ...p })),
-      create: async ({ nombre, precio }) => { const p = { id: nextProductId++, nombre, precio }; productos.push(p); return { ...p } },
-      update: async ({ id, nombre, precio }) => { const p = productos.find((x) => x.id === id); Object.assign(p, { nombre, precio }); return { ...p } },
+      create: async ({ imagen, ...d }) => { const p = { id: nextProductId++, ...d, imagen: imagen ? saveImage(imagen) : null }; productos.push(p); return { ...p } },
+      update: async ({ id, imagen, ...d }) => { const p = productos.find((x) => x.id === id); Object.assign(p, d, imagen !== undefined && { imagen: imagen ? saveImage(imagen) : null }); return { ...p } },
+      image: async (id) => images[id] ?? null,
       delete: async ({ id }) => { productos.splice(productos.findIndex((x) => x.id === id), 1); return { ok: true } },
     },
     ventas: {
-      create: async ({ numero_orden, total, detalle }) => { const v = { id: nextVentaId++, numero_orden, fecha_hora: sqlUtc(new Date()), total, detalle }; ventas.push(v); return { ...v } },
+      create: async ({ numero_orden, total, detalle }) => { const v = { id: nextVentaId++, device_id: 'demo-admin', numero_orden, fecha_hora: sqlUtc(new Date()), total, detalle }; ventas.push(v); return { ...v } },
       getToday: async () => today().map((v) => ({ ...v })),
       getNextOrder: async () => Math.max(0, ...today().map((v) => v.numero_orden),
         ...pedidos.filter((p) => localDay(parseUtc(p.creado_en)) === localDay(new Date())).map((p) => p.numero_orden || 0)) + 1,
@@ -152,6 +158,16 @@ export function installMockApi() {
           topProductos: Object.values(pm).sort((a, b) => b.cantidad - a.cantidad).slice(0, 5),
         }
       },
+    },
+    insights: {
+      data: async () => ({
+        ok: true, source: 'cloud',
+        sales: ventas.map((v) => ({ ...v })),
+        products: productos.map((p) => ({ ...p })),
+        devices: devices.filter((d) => d.status === 'active').map(({ id, name }) => ({ id, name })),
+      }),
+      getPanel: async () => panel,
+      setPanel: async (ids) => { panel = ids; return true },
     },
     ai: {
       chat: async () => { await wait(1200); return DEMO_REPLY },

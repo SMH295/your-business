@@ -3,6 +3,7 @@ import Toast from './ui/Toast'
 import UpgradeNotice from './ui/UpgradeNotice'
 import { useEntitlements } from '../EntitlementsContext'
 import { parseDbTime, localDateStr } from '../dates'
+import { BUSINESS_TYPES } from '../analytics/catalog'
 import { useT, LANGUAGES } from '../LanguageContext'
 
 function Section({ title, children }) {
@@ -269,6 +270,17 @@ export default function Settings({ negocio, onNegocioUpdate, darkMode, onToggleD
               {savingNombre ? t('settings.saving') : t('settings.saveName')}
             </button>
           </div>
+          <Field label={t('biz.label')}>
+            <select
+              aria-label={t('biz.label')}
+              value={negocio?.tipo || ''}
+              onChange={async (e) => onNegocioUpdate(await window.api.negocio.update({ tipo: e.target.value }))}
+              className="border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <option value="">{t('biz.none')}</option>
+              {BUSINESS_TYPES.map((b) => <option key={b} value={b}>{t(`biz.${b}`)}</option>)}
+            </select>
+          </Field>
         </Section>
 
         {/* Cuenta - Contraseña */}

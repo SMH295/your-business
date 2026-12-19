@@ -24,11 +24,16 @@ export function anomalies(series) {
 }
 
 // Día de la semana que se sale del resto: hace falta diferencia grande y consistente.
-export function bestWeekday(series) {
-  const open = series.filter((p) => p.value > 0)
-  if (open.length < MIN_ANOMALY_DAYS) return null
+// Ventas de cada día abierto, agrupadas por día de la semana. Lo usan el hallazgo y su gráfico, para que siempre coincidan.
+export function byWeekday(series) {
   const all = Array.from({ length: 7 }, () => [])
-  for (const p of open) all[new Date(p.day + 'T12:00').getDay()].push(p.value)
+  for (const p of series) if (p.value > 0) all[new Date(p.day + 'T12:00').getDay()].push(p.value)
+  return all
+}
+
+export function bestWeekday(series) {
+  const all = byWeekday(series)
+  if (all.flat().length < MIN_ANOMALY_DAYS) return null
   let best = null
   all.forEach((v, dow) => {
     if (v.length < 4) return

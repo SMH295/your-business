@@ -143,6 +143,9 @@ test('hallazgos: viernes, producto a pérdida y pronóstico aparecen; los totale
   assert.equal(ids[0], 'loss'); assert.equal(list[0].params.product.v, 'prod 2')
   assert.ok(ids.includes('forecast') && ids.includes('weekday'))
   assert.equal(list.find((i) => i.id === 'weekday').params.dow.v, 5)
+  // El gráfico que abre «¿Por qué?» tiene que mostrar el mismo mejor día.
+  const chart = findAnalysis('weekday').build(ctx).rows
+  assert.equal(chart.reduce((a, b) => (b.value > a.value ? b : a)).key, 5)
   const sum = ctx.cur.reduce((s, x) => s + x.amount, 0)
   const byProduct = [...ctx.by('product').values()].reduce((s, a) => s + a.revenue, 0)
   assert.equal(byProduct, sum)

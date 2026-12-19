@@ -5,6 +5,7 @@
   "main": "out/main/index.js",
   "scripts": {
     "dev": "node dev.js",
+    "test": "node --no-warnings --test test/",
     "build": "cross-env ELECTRON_RUN_AS_NODE=0 electron-vite build",
     "preview": "cross-env ELECTRON_RUN_AS_NODE=0 electron-vite preview",
     "dist": "cross-env ELECTRON_RUN_AS_NODE=0 electron-vite build && electron-builder",

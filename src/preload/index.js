@@ -20,7 +20,8 @@ contextBridge.exposeInMainWorld('api', {
     getAll: () => ipcRenderer.invoke('productos:getAll'),
     create: (data) => ipcRenderer.invoke('productos:create', data),
     update: (data) => ipcRenderer.invoke('productos:update', data),
-    delete: (data) => ipcRenderer.invoke('productos:delete', data)
+    delete: (data) => ipcRenderer.invoke('productos:delete', data),
+    image: (id) => ipcRenderer.invoke('productos:image', id)
   },
   ventas: {
     create: (data) => ipcRenderer.invoke('ventas:create', data),
@@ -36,6 +37,11 @@ contextBridge.exposeInMainWorld('api', {
   },
   analytics: {
     getStats: () => ipcRenderer.invoke('analytics:getStats')
+  },
+  insights: {
+    data:     (force)    => ipcRenderer.invoke('insights:data', force),
+    getPanel: ()    => ipcRenderer.invoke('insights:getPanel'),
+    setPanel: (ids) => ipcRenderer.invoke('insights:setPanel', ids)
   },
   ai: {
     chat: (data) => ipcRenderer.invoke('ai:chat', data),

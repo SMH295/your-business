@@ -423,22 +423,29 @@ async function syncPush(req: Request): Promise<Response> {
 }
 
 // ─── Catálogo del negocio ─────────────────────────────────────────────────────
+const IMAGE_ID_RE = /^[0-9a-f]{64}$/;
 const productFields = (b: Record<string, unknown>) => {
 	const nombre = str(b.nombre, 100).trim();
 	const precio = num(b.precio, 1e9);
-	if (!nombre || !precio) throw new HttpError(400, "invalid_product");
-	return { nombre, precio };
+	// Opcionales. null = vacío; si no vienen (apps anteriores a la 1.3.0) se conserva lo que había.
+	const costo = b.costo == null ? null : num(b.costo, 1e9);
+	const imagen = b.imagen == null ? null : str(b.imagen, 64);
+	if (!nombre || !precio || (b.costo != null && costo === null) || (imagen !== null && !IMAGE_ID_RE.test(imagen))) throw new HttpError(400, "invalid_product");
+	return { nombre, precio, costo, categoria: str(b.categoria, 40).trim(), imagen };
 };
-const listProducts = async (userId: string) =>
-	(await env.DB.prepare("SELECT id, nombre, precio FROM cloud_products WHERE user_id = ? AND deleted = 0 ORDER BY nombre").bind(userId).all()).results;
+// El costo es información del dueño: solo lo recibe la caja administradora.
+const isAdminBox = (u: SessionUser) => !u.session_device || !!u.is_admin;
+const listProducts = async (userId: string, admin: boolean) =>
+	(await env.DB.prepare(`SELECT id, nombre, precio, categoria, imagen${admin ? ", costo" : ""} FROM cloud_products WHERE user_id = ? AND deleted = 0 ORDER BY nombre`).bind(userId).all()).results;
 
 async function getProducts(req: Request): Promise<Response> {
 	const u = await multiUser(req);
 	// Las cajas lo piden cada pocos minutos: sirve también de "última conexión".
 	await env.DB.prepare("UPDATE devices SET last_seen = ? WHERE user_id = ? AND id = ?").bind(Date.now(), u.id, deviceOf(u)).run();
-	return json({ products: await listProducts(u.id) });
+	return json({ products: await listProducts(u.id, isAdminBox(u)) });
 }
 
+const INSERT_PRODUCT = "INSERT INTO cloud_products (user_id, nombre, precio, costo, categoria, imagen, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)";
 async function changeProducts(req: Request): Promise<Response> {
 	const u = await adminUser(req);
 	const b = await body(req);
@@ -450,25 +457,54 @@ async function changeProducts(req: Request): Promise<Response> {
 		const has = await env.DB.prepare("SELECT 1 FROM cloud_products WHERE user_id = ? LIMIT 1").bind(u.id).first();
 		if (!has && items.length) {
 			const stmts = items.map((p) => {
-				const { nombre, precio } = productFields(p ?? {});
-				return env.DB.prepare("INSERT INTO cloud_products (user_id, nombre, precio, updated_at) VALUES (?, ?, ?, ?)").bind(u.id, nombre, precio, now);
+				const f = productFields(p ?? {});
+				return env.DB.prepare(INSERT_PRODUCT).bind(u.id, f.nombre, f.precio, f.costo, f.categoria, f.imagen, now);
 			});
 			for (let i = 0; i < stmts.length; i += MAX_BATCH) await env.DB.batch(stmts.slice(i, i + MAX_BATCH));
 		}
 	} else if (b.action === "create") {
-		const { nombre, precio } = productFields(b);
-		await env.DB.prepare("INSERT INTO cloud_products (user_id, nombre, precio, updated_at) VALUES (?, ?, ?, ?)").bind(u.id, nombre, precio, now).run();
+		const f = productFields(b);
+		await env.DB.prepare(INSERT_PRODUCT).bind(u.id, f.nombre, f.precio, f.costo, f.categoria, f.imagen, now).run();
 	} else if (b.action === "update") {
-		const { nombre, precio } = productFields(b);
-		const r = await env.DB.prepare("UPDATE cloud_products SET nombre = ?, precio = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted = 0")
-			.bind(nombre, precio, now, Number(b.id), u.id).run();
+		const f = productFields(b);
+		const set = ["nombre = ?", "precio = ?", "updated_at = ?"], args: (string | number | null)[] = [f.nombre, f.precio, now];
+		for (const k of ["costo", "categoria", "imagen"] as const) if (b[k] !== undefined) { set.push(`${k} = ?`); args.push(f[k]); }
+		const r = await env.DB.prepare(`UPDATE cloud_products SET ${set.join(", ")} WHERE id = ? AND user_id = ? AND deleted = 0`)
+			.bind(...args, Number(b.id), u.id).run();
 		if (!r.meta.changes) throw new HttpError(404, "product_not_found");
 	} else if (b.action === "delete") {
 		const r = await env.DB.prepare("UPDATE cloud_products SET deleted = 1, updated_at = ? WHERE id = ? AND user_id = ? AND deleted = 0")
 			.bind(now, Number(b.id), u.id).run();
 		if (!r.meta.changes) throw new HttpError(404, "product_not_found");
 	} else throw new HttpError(400, "invalid_product");
-	return json({ products: await listProducts(u.id) });
+	// Imágenes que ya no usa ningún producto.
+	if (b.action === "update" || b.action === "delete")
+		await env.DB.prepare("DELETE FROM cloud_images WHERE user_id = ?1 AND id NOT IN (SELECT imagen FROM cloud_products WHERE user_id = ?1 AND deleted = 0 AND imagen IS NOT NULL)").bind(u.id).run();
+	return json({ products: await listProducts(u.id, true) });
+}
+
+// ─── Imágenes de productos ────────────────────────────────────────────────────
+const IMAGE_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_IMAGE = 82_000; // 60 KB en base64
+const MAX_IMAGES = 2000;
+
+async function getImage(req: Request): Promise<Response> {
+	const u = await multiUser(req);
+	const img = await env.DB.prepare("SELECT data FROM cloud_images WHERE user_id = ? AND id = ?").bind(u.id, new URL(req.url).searchParams.get("id") ?? "").first<{ data: string }>();
+	if (!img) throw new HttpError(404, "image_not_found");
+	return json(img);
+}
+
+async function putImage(req: Request): Promise<Response> {
+	const u = await adminUser(req);
+	const data = str((await body(req)).data, MAX_IMAGE);
+	if (!IMAGE_RE.test(data)) throw new HttpError(400, "invalid_image");
+	const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM cloud_images WHERE user_id = ?").bind(u.id).first<{ n: number }>();
+	if (count!.n >= MAX_IMAGES) throw new HttpError(409, "too_many_images");
+	const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data)));
+	const id = [...hash].map((x) => x.toString(16).padStart(2, "0")).join("");
+	await env.DB.prepare("INSERT OR IGNORE INTO cloud_images (user_id, id, data) VALUES (?, ?, ?)").bind(u.id, id, data).run();
+	return json({ id });
 }
 
 // ─── Panel del administrador ──────────────────────────────────────────────────
@@ -485,6 +521,20 @@ async function adminSummary(req: Request): Promise<Response> {
 		).bind(u.id, from, to),
 	]);
 	return json({ byDevice: byDevice.results, sales: sales.results });
+}
+
+// Todas las ventas desde una fecha, por páginas (pestaña Inteligencia). "next" es el cursor de la siguiente.
+const SALES_PAGE = 1000;
+async function adminSales(req: Request): Promise<Response> {
+	const u = await adminUser(req);
+	const q = new URL(req.url).searchParams;
+	const [at, dev, id] = q.get("after") ? [time(q.get("after")!.slice(0, 19)), str(q.get("dev"), 100), Number(q.get("id"))] : [time(q.get("from")), "", -1];
+	if (!Number.isInteger(id)) throw new HttpError(400, "invalid_sync");
+	const { results } = await env.DB.prepare(
+		"SELECT device_id, local_id, fecha_hora, total, detalle FROM cloud_sales WHERE user_id = ? AND fecha_hora >= ? AND (fecha_hora, device_id, local_id) > (?, ?, ?) ORDER BY fecha_hora, device_id, local_id LIMIT ?",
+	).bind(u.id, at, at, dev, id, SALES_PAGE).all<{ device_id: string; local_id: number; fecha_hora: string }>();
+	const last = results.length === SALES_PAGE ? results[results.length - 1] : null;
+	return json({ sales: results, next: last && { after: last.fecha_hora, dev: last.device_id, id: last.local_id } });
 }
 
 async function adminBoard(req: Request): Promise<Response> {
@@ -532,6 +582,9 @@ export default {
 				case "GET /products": return await getProducts(req);
 				case "POST /products": return await changeProducts(req);
 				case "GET /admin/summary": return await adminSummary(req);
+				case "GET /products/image": return await getImage(req);
+				case "POST /products/image": return await putImage(req);
+				case "GET /admin/sales": return await adminSales(req);
 				case "GET /admin/board": return await adminBoard(req);
 				default: return json({ error: "not_found" }, 404);
 			}

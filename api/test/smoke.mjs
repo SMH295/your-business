@@ -145,7 +145,7 @@ await step("cuenta Gratis/Pro: el segundo computador sigue bloqueado", async () 
 	assert.equal((await call("GET", "/devices", null, admin)).data.error, "plan_required");
 });
 await step("licencia falsa o de otro correo se rechaza", async () => {
-	const fake = license({ email: shop, tier: "negocios" }).replace(/.$/, (c) => (c === "A" ? "B" : "A"));
+	const fake = license({ email: shop, tier: "negocios" }).replace(/(\.)(.)/, (_, d, c) => d + (c === "A" ? "B" : "A"));
 	assert.equal((await call("POST", "/license", { key: fake }, admin)).data.error, "invalid_license");
 	assert.equal((await call("POST", "/license", { key: license({ email: "otro@example.com", tier: "negocios" }) }, admin)).data.error, "email_mismatch");
 	assert.equal((await call("POST", "/license", { key: license({ email: shop, tier: "negocios", expires_at: "2020-01-01T00:00:00Z" }) }, admin)).data.error, "license_expired");
@@ -200,6 +200,45 @@ await step("sincronizar ventas sin duplicar y verlas en el panel", async () => {
 	const after = (await call("GET", `/admin/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, null, admin)).data;
 	assert.equal(after.sales.length, 1);
 	assert.equal((await call("POST", "/sync/push", { sales: [{ ...sale, fecha_hora: "ayer" }] }, caja2)).status, 400);
+});
+await step("costo: solo lo ve el admin, y una app vieja no lo borra al editar", async () => {
+	const post = (b, t = admin) => call("POST", "/products", b, t);
+	let list = (await post({ action: "create", nombre: "Torta", precio: 9000, costo: 4000, categoria: "Postres" })).data.products;
+	const id = list.find((p) => p.nombre === "Torta").id;
+	const torta = (l) => { const p = l.find((x) => x.id === id); return [p.precio, p.costo, p.categoria]; };
+	assert.deepEqual(torta(list), [9000, 4000, "Postres"]);
+	const seen = (await call("GET", "/products", null, caja2)).data.products.find((p) => p.id === id);
+	assert.deepEqual(["costo" in seen, seen.categoria], [false, "Postres"]);
+	assert.deepEqual(torta((await post({ action: "update", id, nombre: "Torta", precio: 9500 })).data.products), [9500, 4000, "Postres"]);
+	assert.deepEqual(torta((await post({ action: "update", id, nombre: "Torta", precio: 9500, costo: null, categoria: "" })).data.products), [9500, null, ""]);
+	assert.equal((await post({ action: "update", id, nombre: "Torta", precio: 9500, costo: -5 })).data.error, "invalid_product");
+});
+await step("imágenes: las sube el admin, las ve la caja y se limpian al dejar de usarse", async () => {
+	const data = "data:image/webp;base64," + Buffer.from("foto de prueba").toString("base64");
+	assert.equal((await call("POST", "/products/image", { data }, caja2)).data.error, "admin_only");
+	for (const bad of ["data:image/svg+xml;base64,AAAA", "https://example.com/a.png", "data:image/png;base64," + "A".repeat(90000)])
+		assert.equal((await call("POST", "/products/image", { data: bad }, admin)).data.error, "invalid_image");
+	const { id } = (await call("POST", "/products/image", { data }, admin)).data;
+	const p = (await call("POST", "/products", { action: "create", nombre: "Foto", precio: 1, imagen: id }, admin)).data.products.find((x) => x.nombre === "Foto");
+	assert.equal(p.imagen, id);
+	assert.equal((await call("GET", "/products/image?id=" + id, null, caja2)).data.data, data);
+	await call("POST", "/products", { action: "delete", id: p.id }, admin);
+	assert.equal((await call("GET", "/products/image?id=" + id, null, caja2)).status, 404);
+});
+await step("ventas por páginas: sin repetir ni perder, y solo para el admin", async () => {
+	const at = (i) => new Date(Date.UTC(2026, 0, 1, 0, 0, Math.floor(i / 7))).toISOString().replace("T", " ").slice(0, 19); // muchas a la misma hora
+	const batches = Array.from({ length: 23 }, (_, b) => Array.from({ length: 100 }, (_, i) => ({ local_id: 1000 + b * 100 + i, numero_orden: 1, fecha_hora: at(b * 100 + i), total: 1, detalle: "[]" })));
+	for (const sales of batches) assert.equal((await call("POST", "/sync/push", { sales }, caja2)).status, 200);
+	const ids = [];
+	let q = "from=" + encodeURIComponent("2025-12-31 00:00:00"), pages = 0;
+	while (q) {
+		const r = (await call("GET", "/admin/sales?" + q, null, admin)).data;
+		ids.push(...r.sales.filter((s) => s.local_id >= 1000).map((s) => s.local_id)); pages++;
+		q = r.next && new URLSearchParams(r.next).toString();
+	}
+	assert.deepEqual([ids.length, new Set(ids).size, pages], [2300, 2300, 3]);
+	assert.equal((await call("GET", "/admin/sales?from=2026-01-01%2000:00:00", null, caja2)).data.error, "admin_only");
+	assert.equal((await call("GET", "/admin/sales?from=ayer", null, admin)).status, 400);
 });
 await step("quitar una caja cierra su sesión", async () => {
 	assert.equal((await call("POST", "/devices/remove", { id: "caja-B" }, admin)).status, 200);

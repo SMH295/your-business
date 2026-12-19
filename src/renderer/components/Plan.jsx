@@ -48,6 +48,7 @@ const PLANS = [
       'Todo lo de Pro',
       'Cajas ilimitadas con una sola cuenta',
       'Panel de administrador: ventas, productos y pedidos de todas las cajas',
+      'Inteligencia: predicciones, ganancias y gráficos a tu medida',
       'Soporte prioritario',
     ],
     locked: [],

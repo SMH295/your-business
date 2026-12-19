@@ -13,6 +13,7 @@ import AIAnalysis from './components/AIAnalysis'
 import Calendar from './components/Calendar'
 import Plan from './components/Plan'
 import Cajas from './components/Cajas'
+import Insights from './components/Insights'
 import { LanguageProvider, useT } from './LanguageContext'
 import { EntitlementsContext, DEFAULT_ENTS, can } from './EntitlementsContext'
 
@@ -125,6 +126,7 @@ const NAV_IDS = [
   { id: 'history',  key: 'nav.history',  icon: '📋' },
   { id: 'board',    key: 'nav.board',    icon: '📌' },
   { id: 'cajas',    key: 'nav.cajas',    icon: '🏪', adminOnly: true },
+  { id: 'insights', key: 'nav.insights', icon: '💡', adminOnly: true },
   { id: 'ai',       key: 'nav.ai',       icon: '✨' },
   { id: 'calendar', key: 'nav.calendar', icon: '📅' },
   { id: 'settings', key: 'nav.settings', icon: '⚙️' },
@@ -163,6 +165,7 @@ function AppInner() {
   const signIn = useCallback(async (user) => {
     // Open the per-user database before doing anything else
     await window.api.db.switchUser(user.id, user.email)
+    setDevice(await window.api.device.get()) // lo último que se sabe de esta caja, mientras responde el servidor
     setAuthUser(user)
     refreshEnts(user.email)
   }, [refreshEnts])
@@ -297,6 +300,7 @@ function AppInner() {
           {activeTab === 'history'  && <History />}
           {activeTab === 'board'    && <Board />}
           {activeTab === 'cajas'    && <Cajas onGoToPlan={() => setActiveTab('plan')} />}
+          {activeTab === 'insights' && <Insights negocio={negocio} onGoTo={setActiveTab} />}
           {activeTab === 'ai'       && <AIAnalysis negocio={negocio} onGoToPlan={() => setActiveTab('plan')} />}
           {activeTab === 'calendar' && <Calendar negocio={negocio} onGoToPlan={() => setActiveTab('plan')} />}
           {activeTab === 'settings' && (

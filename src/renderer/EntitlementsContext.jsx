@@ -7,6 +7,7 @@ const FEATURE_TIERS = {
   export_csv:         ['pro', 'negocios', 'empresarial'],
   ai_analysis:        ['pro', 'negocios', 'empresarial'],
   multi_device:       ['negocios', 'empresarial'],
+  insights:           ['negocios', 'empresarial'],
 }
 
 export const FREE_PRODUCT_WARNING = 35

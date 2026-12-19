@@ -3,7 +3,7 @@ const { autoUpdater } = require('electron-updater')
 const path = require('path')
 const fs = require('fs')
 const os = require('os')
-const { randomUUID } = require('crypto')
+const { randomUUID, createHash } = require('crypto')
 const Database = require('better-sqlite3')
 const nacl = require('tweetnacl')
 
@@ -135,6 +135,9 @@ let _multi = false
 let _lastPull = 0
 const _isAdmin = () => _readSession()?.device?.is_admin !== false
 const _token   = () => _readSession()?.token
+// Se guarda lo último que confirmó el servidor: si la app abre sin internet, una caja de Negocios sigue siéndolo
+// (no cambia el catálogo por su cuenta ni cree que es la única).
+const _setMulti = (v) => { _multi = !!v; _writeSession({ ..._readSession(), multi: _multi }) }
 
 // Lee la licencia que el servidor tiene para la cuenta. Si el servidor tiene clave y aquí no, la guarda
 // (así las cajas reciben el plan sin pegar la clave); si aquí hay una válida que el servidor no tiene, se la envía.
@@ -144,22 +147,48 @@ async function _cloudLicense(email) {
   const r = await _apiCall('GET', '/license', null, s.token)
   if (!r.ok) return
   _writeSession({ ...s, device: r.device })
-  _multi = r.multi
+  _setMulti(r.multi)
   const local = userDb.prepare('SELECT key FROM license ORDER BY id DESC LIMIT 1').get()?.key
   if (r.key && r.key !== local && _verifyLicenseKey(r.key, email).valid) {
     userDb.prepare('INSERT INTO license (key, activated_at) VALUES (?, ?)').run(r.key, new Date().toISOString())
   } else if (local && local !== r.key && _verifyLicenseKey(local, email).valid) {
     const p = await _apiCall('POST', '/license', { key: local }, s.token)
-    if (p.ok) _multi = p.multi
+    if (p.ok) _setMulti(p.multi)
   }
 }
 
 function _replaceCatalog(products) {
   userDb.transaction(() => {
     userDb.prepare('DELETE FROM productos').run()
-    const ins = userDb.prepare('INSERT INTO productos (id, nombre, precio) VALUES (?, ?, ?)')
-    for (const p of products) ins.run(p.id, p.nombre, p.precio)
+    const ins = userDb.prepare('INSERT INTO productos (id, nombre, precio, costo, categoria, imagen) VALUES (?, ?, ?, ?, ?, ?)')
+    for (const p of products) ins.run(p.id, p.nombre, p.precio, p.costo ?? null, p.categoria ?? '', p.imagen ?? null)
+    _dropUnusedImages()
   })()
+}
+
+// ─── Imágenes de productos ───
+// El producto guarda solo el id (huella del contenido); la imagen va aparte y llega ya reducida desde la pantalla.
+const _IMAGE_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/
+const _validImage = (d) => typeof d === 'string' && d.length <= 82000 && _IMAGE_RE.test(d)
+const _imageId = (d) => createHash('sha256').update(d).digest('hex')
+const _dropUnusedImages = () =>
+  userDb.prepare('DELETE FROM imagenes WHERE id NOT IN (SELECT imagen FROM productos WHERE imagen IS NOT NULL)').run()
+
+function _saveImage(data) {
+  if (!_validImage(data)) throw new Error('invalid_image')
+  const id = _imageId(data)
+  userDb.prepare('INSERT OR IGNORE INTO imagenes (id, data) VALUES (?, ?)').run(id, data)
+  return id
+}
+
+// Baja solo las que faltan en este computador. Si una falla, se reintenta en la próxima vuelta.
+async function _pullImages() {
+  const missing = userDb.prepare('SELECT DISTINCT imagen AS id FROM productos WHERE imagen IS NOT NULL AND imagen NOT IN (SELECT id FROM imagenes)').all()
+  for (const { id } of missing) {
+    const r = await _apiCall('GET', `/products/image?id=${id}`, null, _token())
+    if (r.error === 'network') return
+    if (r.ok && _validImage(r.data) && _imageId(r.data) === id) _saveImage(r.data)
+  }
 }
 
 async function _pullCatalog() {
@@ -167,12 +196,17 @@ async function _pullCatalog() {
   if (!r.ok) return _cloudError(r)
   // Primera vez: el catálogo de la caja administradora pasa a ser el de todo el negocio.
   if (!r.products.length && _isAdmin()) {
-    const local = userDb.prepare('SELECT nombre, precio FROM productos').all()
+    const local = userDb.prepare('SELECT nombre, precio, costo, categoria, imagen FROM productos').all()
     if (!local.length) { _lastPull = Date.now(); return }
+    for (const { data } of userDb.prepare('SELECT data FROM imagenes').all()) {
+      const up = await _apiCall('POST', '/products/image', { data }, _token())
+      if (!up.ok) return _cloudError(up) // sin las imágenes no se sube el catálogo: se perderían aquí
+    }
     r = await _apiCall('POST', '/products', { action: 'seed', products: local }, _token())
     if (!r.ok) return
   }
   _replaceCatalog(r.products)
+  await _pullImages()
   _lastPull = Date.now()
 }
 
@@ -197,6 +231,34 @@ async function _pushPending() {
       for (const d of dels) userDb.prepare('DELETE FROM sync_deleted WHERE kind = ? AND local_id = ?').run(d.kind, d.local_id)
     })()
   }
+}
+
+// Ventas de todas las cajas (13 meses) para Inteligencia.
+// shortcut: se guardan en memoria; la primera vez baja todo y luego solo los últimos 8 días. Si un negocio pasa
+// de unas 200.000 ventas al año, conviene guardarlas en disco.
+let _cloudCache = null // { uid, sales: Map, at }
+async function _cloudSales(force) {
+  await _syncNow()
+  const uid = _readSession()?.user?.id
+  const dbTime = (ms) => new Date(ms).toISOString().replace('T', ' ').slice(0, 19)
+  const list = await _apiCall('GET', '/devices', null, _token())
+  if (!list.ok) return null
+  const fresh = _cloudCache?.uid === uid
+  if (!fresh || force || Date.now() - _cloudCache.at > 60_000) {
+    const from = dbTime(Date.now() - (fresh ? 8 : 395) * 864e5)
+    const got = []
+    let q = { from }
+    while (q) {
+      const r = await _apiCall('GET', `/admin/sales?${new URLSearchParams(q)}`, null, _token())
+      if (!r.ok) return null
+      got.push(...r.sales); q = r.next
+    }
+    const sales = fresh ? _cloudCache.sales : new Map()
+    for (const [k, s] of sales) if (s.fecha_hora >= from) sales.delete(k) // así también se van las borradas
+    for (const s of got) sales.set(`${s.device_id}:${s.local_id}`, s)
+    _cloudCache = { uid, sales, at: Date.now() }
+  }
+  return { sales: [..._cloudCache.sales.values()], devices: list.devices.filter((d) => d.status === 'active').map(({ id, name }) => ({ id, name })) }
 }
 
 function _cloudError(r) {
@@ -229,6 +291,12 @@ function _trackDelete(table, kind, id) {
 // Con Negocios el catálogo vive en la nube y solo la caja administradora lo cambia.
 async function _cloudProduct(body) {
   if (!_isAdmin()) return { __error: 'admin_only' }
+  if (body.imagen) {
+    const up = await _apiCall('POST', '/products/image', { data: body.imagen }, _token())
+    if (!up.ok) return { __error: up.error }
+    _saveImage(body.imagen)
+    body = { ...body, imagen: up.id }
+  }
   const r = await _apiCall('POST', '/products', body, _token())
   if (!r.ok) return { __error: r.error }
   _replaceCatalog(r.products)
@@ -403,6 +471,16 @@ function initUserDb(uid) {
   if (!cols.includes('synced')) udb.exec('ALTER TABLE pedidos ADD COLUMN synced INTEGER NOT NULL DEFAULT 0')
   if (!udb.prepare('PRAGMA table_info(ventas)').all().some(c => c.name === 'synced'))
     udb.exec('ALTER TABLE ventas ADD COLUMN synced INTEGER NOT NULL DEFAULT 0')
+  // 1.3.0: costo, categoría e imagen de productos; tipo de negocio y panel de Inteligencia (NULL = el de fábrica).
+  const addCol = (table, col, type) => {
+    if (!udb.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === col)) udb.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`)
+  }
+  addCol('productos', 'costo', 'REAL')
+  addCol('productos', 'categoria', "TEXT NOT NULL DEFAULT ''")
+  addCol('productos', 'imagen', 'TEXT')
+  addCol('negocio', 'tipo', 'TEXT')
+  addCol('negocio', 'panel', 'TEXT')
+  udb.exec('CREATE TABLE IF NOT EXISTS imagenes (id TEXT PRIMARY KEY, data TEXT NOT NULL)')
   udb.exec('CREATE TABLE IF NOT EXISTS sync_deleted (kind TEXT NOT NULL, local_id INTEGER NOT NULL)')
   return udb
 }
@@ -448,7 +526,7 @@ function registerHandlers() {
   // Switch to per-user DB on login / clear on logout
   ipcMain.handle('db:switchUser', (_e, uid, userEmail) => {
     if (userDb) { try { userDb.close() } catch {} }
-    _multi = false
+    _multi = _readSession()?.multi === true
     _lastPull = 0
     userDb = initUserDb(uid)
     _loadEntitlements(userDb, userEmail)
@@ -467,16 +545,16 @@ function registerHandlers() {
     catch (err) { console.error('negocio:get', err); throw err }
   })
 
-  ipcMain.handle('negocio:update', (_e, { nombre }) => {
+  ipcMain.handle('negocio:update', (_e, { nombre, tipo }) => {
     try {
-      userDb.prepare('UPDATE negocio SET nombre = ? WHERE id = 1').run(nombre)
+      userDb.prepare('UPDATE negocio SET nombre = COALESCE(?, nombre), tipo = COALESCE(?, tipo) WHERE id = 1').run(nombre ?? null, tipo ?? null)
       return userDb.prepare('SELECT * FROM negocio LIMIT 1').get()
     } catch (err) { console.error('negocio:update', err); throw err }
   })
 
-  ipcMain.handle('negocio:create', (_e, { nombre }) => {
+  ipcMain.handle('negocio:create', (_e, { nombre, tipo }) => {
     try {
-      userDb.prepare('INSERT INTO negocio (nombre) VALUES (?)').run(nombre)
+      userDb.prepare('INSERT INTO negocio (nombre, tipo) VALUES (?, ?)').run(nombre, tipo ?? null)
       return userDb.prepare('SELECT * FROM negocio LIMIT 1').get()
     } catch (err) { console.error('negocio:create', err); throw err }
   })
@@ -486,15 +564,19 @@ function registerHandlers() {
     catch (err) { console.error('productos:getAll', err); throw err }
   })
 
-  ipcMain.handle('productos:create', async (_e, { nombre, precio }) => {
-    if (_multi) return _cloudProduct({ action: 'create', nombre, precio })
+  ipcMain.handle('productos:image', (_e, id) => userDb.prepare('SELECT data FROM imagenes WHERE id = ?').get(id)?.data ?? null)
+
+  // imagen: sin definir = no cambia, null = quitar, "data:image/..." = nueva.
+  ipcMain.handle('productos:create', async (_e, { nombre, precio, costo = null, categoria = '', imagen }) => {
+    if (_multi) return _cloudProduct({ action: 'create', nombre, precio, costo, categoria, imagen })
     try {
       const used = _productUsage(userDb)
       const lim  = _productLimit()
       if (used >= lim) {
         return { __error: 'product_limit_reached', usage: used, limit: lim }
       }
-      const r = userDb.prepare('INSERT INTO productos (nombre, precio) VALUES (?, ?)').run(nombre, precio)
+      const r = userDb.prepare('INSERT INTO productos (nombre, precio, costo, categoria, imagen) VALUES (?, ?, ?, ?, ?)')
+        .run(nombre, precio, costo, categoria, imagen ? _saveImage(imagen) : null)
       const newUsed = used + 1
       if (newUsed === _FREE_PRODUCT_WARNING) {
         telTrackEvent('product_limit_warning', { usage: newUsed, limit: lim })
@@ -503,17 +585,21 @@ function registerHandlers() {
     } catch (err) { console.error('productos:create', err); throw err }
   })
 
-  ipcMain.handle('productos:update', async (_e, { id, nombre, precio }) => {
-    if (_multi) return _cloudProduct({ action: 'update', id, nombre, precio })
+  ipcMain.handle('productos:update', async (_e, { id, nombre, precio, costo = null, categoria = '', imagen }) => {
+    if (_multi) return _cloudProduct({ action: 'update', id, nombre, precio, costo, categoria, imagen })
     try {
-      userDb.prepare('UPDATE productos SET nombre = ?, precio = ? WHERE id = ?').run(nombre, precio, id)
+      userDb.prepare('UPDATE productos SET nombre = ?, precio = ?, costo = ?, categoria = ? WHERE id = ?').run(nombre, precio, costo, categoria, id)
+      if (imagen !== undefined) {
+        userDb.prepare('UPDATE productos SET imagen = ? WHERE id = ?').run(imagen ? _saveImage(imagen) : null, id)
+        _dropUnusedImages()
+      }
       return userDb.prepare('SELECT * FROM productos WHERE id = ?').get(id)
     } catch (err) { console.error('productos:update', err); throw err }
   })
 
   ipcMain.handle('productos:delete', async (_e, { id }) => {
     if (_multi) return _cloudProduct({ action: 'delete', id })
-    try { userDb.prepare('DELETE FROM productos WHERE id = ?').run(id); return { ok: true } }
+    try { userDb.prepare('DELETE FROM productos WHERE id = ?').run(id); _dropUnusedImages(); return { ok: true } }
     catch (err) { console.error('productos:delete', err); throw err }
   })
 
@@ -701,6 +787,21 @@ function registerHandlers() {
     } catch (err) { console.error('analytics:getStats', err); throw err }
   })
 
+  // Inteligencia (Negocios): entrega ventas y catálogo; los cálculos se hacen en la pantalla (src/renderer/analytics).
+  ipcMain.handle('insights:data', async (_e, force) => {
+    if (!['negocios', 'empresarial'].includes(_getEnts().tier)) return { ok: false, error: 'plan_required' }
+    if (_multi && !_isAdmin()) return { ok: false, error: 'admin_only' }
+    const products = () => userDb.prepare('SELECT nombre, precio, costo, categoria FROM productos').all()
+    if (_multi) {
+      const cloud = await _cloudSales(force === true)
+      if (cloud) return { ok: true, source: 'cloud', products: products(), ...cloud }
+    }
+    const sales = userDb.prepare("SELECT fecha_hora, total, detalle FROM ventas WHERE fecha_hora >= datetime('now', '-395 days') ORDER BY fecha_hora").all()
+    return { ok: true, source: _multi ? 'offline' : 'local', products: products(), devices: [], sales }
+  })
+  ipcMain.handle('insights:getPanel', () => { try { return JSON.parse(userDb.prepare('SELECT panel FROM negocio LIMIT 1').get()?.panel ?? 'null') } catch { return null } })
+  ipcMain.handle('insights:setPanel', (_e, ids) => { userDb.prepare('UPDATE negocio SET panel = ? WHERE id = 1').run(JSON.stringify(ids)); return true })
+
   // List available Gemini models for a key
   ipcMain.handle('ai:listModels', async (_e, apiKey) => {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`)
@@ -785,7 +886,7 @@ function registerHandlers() {
     if (result.ok) {
       telTrackEvent('license_activated', { tier: result.tier, plan: result.plan })
       const r = await _apiCall('POST', '/license', { key: key.trim() }, _token())
-      if (r.ok && r.multi) { _multi = true; await _syncNow({ pull: true }) }
+      if (r.ok && r.multi) { _setMulti(true); await _syncNow({ pull: true }) }
     }
     return result
   })
@@ -849,7 +950,25 @@ function createWindow() {
   }
 }
 
+// Sin firma de Apple, macOS no deja que la app se actualice sola: se avisa y se abre la página de descarga.
+async function checkMacUpdate() {
+  try {
+    const r = await fetch('https://api.github.com/repos/SMH295/your-business/releases/latest')
+    const { tag_name: tag, assets = [] } = await r.json()
+    const n = (v) => v.replace(/^v/, '').split('.').reduce((a, x) => a * 1000 + Number(x), 0)
+    if (!r.ok || !(n(tag) > n(app.getVersion())) || !assets.some((a) => a.name.endsWith('.dmg'))) return
+    const { response } = await dialog.showMessageBox({
+      type: 'info', title: 'Actualización disponible',
+      message: `Ya está disponible Your Business ${tag}.`,
+      detail: 'Descárgala y arrástrala a Aplicaciones para reemplazar la anterior. Tus datos se conservan.',
+      buttons: ['Descargar', 'Después'], defaultId: 0
+    })
+    if (response === 0) shell.openExternal('https://yourbusinesspos.com/#download')
+  } catch (err) { console.error('[mac-update]', err) }
+}
+
 function setupUpdater() {
+  if (process.platform === 'darwin') return checkMacUpdate()
   autoUpdater.checkForUpdatesAndNotify()
 
   autoUpdater.on('update-downloaded', () => {

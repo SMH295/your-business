@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import Button from './ui/Button'
 import EmptyState from './ui/EmptyState'
 import Toast from './ui/Toast'
+import ProductImage from './ProductImage'
 
 function fmt(n) {
   return Number(n).toLocaleString('es-CO')
@@ -33,7 +34,9 @@ export default function Sales() {
             : i
         )
       }
-      return [...prev, { id: producto.id, nombre: producto.nombre, precio: producto.precio, cantidad: 1, subtotal: producto.precio }]
+      return [...prev, { id: producto.id, nombre: producto.nombre, precio: producto.precio, cantidad: 1, subtotal: producto.precio,
+        // Se guarda con la venta: si mañana cambia el costo, la ganancia de hoy no se altera.
+        ...(producto.costo != null && { costo: producto.costo }), ...(producto.categoria && { categoria: producto.categoria }) }]
     })
   }
 
@@ -95,10 +98,15 @@ export default function Sales() {
                 <button
                   key={p.id}
                   onClick={() => addToCart(p)}
-                  className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 text-left hover:border-primary dark:hover:border-primary hover:shadow-sm transition-all group"
+                  className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 text-left overflow-hidden hover:border-primary dark:hover:border-primary hover:shadow-sm transition-all group"
                 >
-                  <p className="font-medium text-gray-900 dark:text-white text-sm group-hover:text-primary truncate">{p.nombre}</p>
-                  <p className="text-primary font-semibold text-base mt-1">{fmt(p.precio)}</p>
+                  <div className="flex items-center gap-3">
+                    {p.imagen && <ProductImage id={p.imagen} className="w-14 h-14 rounded-lg" />}
+                    <div className="min-w-0">
+                      <p className="font-medium text-gray-900 dark:text-white text-sm group-hover:text-primary line-clamp-2 break-words">{p.nombre}</p>
+                      <p className="text-primary font-semibold text-base mt-1">{fmt(p.precio)}</p>
+                    </div>
+                  </div>
                 </button>
               ))}
             </div>
