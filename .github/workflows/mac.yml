@@ -1,7 +1,9 @@
-# Crea y prueba la app para Mac. Se ejecuta a mano: pestaña Actions → "App para Mac" → Run workflow.
+# Crea y prueba la app para Mac. Arranca al subir una rama feature/ o a mano: pestaña Actions → "App para Mac" → Run workflow.
 name: App para Mac
 on:
   workflow_dispatch:
+  push:
+    branches: ['feature/**']
 permissions:
   contents: read
 jobs:
