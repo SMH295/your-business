@@ -1,0 +1,40 @@
+# Crea y prueba la app para Mac. Se ejecuta a mano: pestaña Actions → "App para Mac" → Run workflow.
+name: App para Mac
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64 }
+          - { runner: macos-15-intel, arch: x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-vite build && npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Instalar desde el .dmg y abrir la app
+        run: |
+          hdiutil attach dist/*.dmg -mountpoint /tmp/dmg -nobrowse
+          cp -R "/tmp/dmg/Your Business.app" /Applications/
+          hdiutil detach /tmp/dmg
+          codesign --verify --deep --strict --verbose=2 "/Applications/Your Business.app"
+          file "/Applications/Your Business.app/Contents/MacOS/Your Business"
+          node scripts/smoke-packaged.mjs "/Applications/Your Business.app/Contents/MacOS/Your Business" "$PWD/dist/captura-${{ matrix.arch }}.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/captura-*.png
+          if-no-files-found: warn

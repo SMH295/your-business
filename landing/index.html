@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Your Business — El punto de venta para tu negocio</title>
-  <meta name="description" content="Punto de venta para Windows: cobra en segundos, organiza tus pedidos y mira cómo va tu negocio. Funciona sin internet. Gratis hasta 40 productos.">
+  <meta name="description" content="Punto de venta para Windows y Mac: cobra en segundos, organiza tus pedidos y mira cómo va tu negocio. Funciona sin internet. Gratis hasta 40 productos.">
   <link rel="icon" type="image/png" href="logo-icon.png">
   <link rel="canonical" href="https://yourbusinesspos.com/">
   <meta property="og:type" content="website">
@@ -165,6 +165,19 @@
     .reg.tot { background: linear-gradient(150deg, #16a34a, #0b3d20); }
     .reg.tot small { color: rgba(255,255,255,.8); }
     .arrow { color: var(--g-hi); font-size: 22px; }
+    .intel-chart { width: 100%; height: auto; }
+    .finds { display: flex; flex-wrap: wrap; gap: 8px; }
+    .finds span { font-size: 14px; background: var(--g-soft); color: #0b3d20; border-radius: 999px; padding: 7px 14px; }
+    .pics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 190px; }
+    .pics span { aspect-ratio: 1; border-radius: 18px; display: grid; place-items: center; font-size: 40px; background: var(--g-soft); }
+    .pics span:nth-child(2) { background: #fff1dc; } .pics span:nth-child(3) { background: #ffe6e2; } .pics span:nth-child(4) { background: #e6f1ff; }
+    .mac { margin: 22px auto 0; max-width: 560px; border: 1px solid rgba(255,255,255,.16); border-radius: 20px; text-align: left; }
+    .mac summary { cursor: pointer; padding: 16px 22px; font-weight: 600; text-align: center; }
+    .mac > div { padding: 0 22px 22px; font-size: 15px; color: #a1a1a6; }
+    .mac .picks { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 6px 0 18px; }
+    .mac .btn { font-size: 15px; padding: 10px 20px; background: rgba(255,255,255,.12); color: #fff; }
+    .mac .btn:hover { background: rgba(255,255,255,.2); }
+    .mac ol { padding-left: 20px; } .mac li { margin-top: 6px; } .mac p { margin-top: 12px; color: #a1a1a6; } .mac strong { color: #d1d1d6; }
     @keyframes pulse { 50% { opacity: .25 } }
 
     /* steps */
@@ -282,7 +295,7 @@
 <!-- HERO -->
 <div class="hero">
   <div class="wrap">
-    <span class="eyebrow rise" data-i18n="hero.eyebrow">Punto de venta para Windows</span>
+    <span class="eyebrow rise" data-i18n="hero.eyebrow">Punto de venta para Windows y Mac</span>
     <h1 class="rise d1" data-i18n-html="hero.title">Vende más.<br><span class="soft">Complícate menos.</span></h1>
     <p class="lead rise d2" data-i18n="hero.lead">Cobra en segundos, organiza tus pedidos y mira cómo va tu negocio. Aunque se caiga el internet.</p>
     <div class="actions rise d3">
@@ -391,6 +404,31 @@
           <div class="reg tot"><small data-i18n="feat.cajas.total">Todo el negocio</small><b>$680.500</b></div>
         </div>
       </div>
+      <div class="card c-4 reveal">
+        <span class="pro" data-i18n="feat.cajas.tag">NEGOCIOS</span>
+        <svg class="intel-chart" viewBox="0 0 560 120" aria-hidden="true">
+          <path d="M0 110H560" stroke="#e5e5ea"/>
+          <path d="M400 62L440 40L480 18L520 34L560 30V78L520 80L480 62L440 80L400 62Z" fill="#16a34a" opacity=".14"/>
+          <path d="M0 88L40 76L80 80L120 60L160 34L200 46L240 72L280 78L320 62L360 70L400 62" fill="none" stroke="#16a34a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M400 62L440 58L480 38L520 56L560 52" fill="none" stroke="#16a34a" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"/>
+        </svg>
+        <div class="finds" aria-hidden="true">
+          <span data-i18n="feat.int.1">🔮 La próxima semana venderías entre $3.170.000 y $4.690.000</span>
+          <span data-i18n="feat.int.2">📅 Los viernes vendes 44% más</span>
+          <span data-i18n="feat.int.3">🔗 Quien compra papas suele llevar hamburguesa</span>
+        </div>
+        <div>
+          <h3 data-i18n="feat.int.t">Inteligencia: tu negocio te habla.</h3>
+          <p data-i18n="feat.int.p">La app aprende de tus ventas: predice la próxima semana, te dice cuánto ganas y qué dejó de venderse. Tú solo eliges los gráficos que quieres ver.</p>
+        </div>
+      </div>
+      <div class="card c-2 reveal late">
+        <div class="pics" aria-hidden="true"><span>🍔</span><span>🍟</span><span>🌭</span><span>🥤</span></div>
+        <div>
+          <h3 data-i18n="feat.pic.t">Tus productos, con foto.</h3>
+          <p data-i18n="feat.pic.p">Encuéntralos de un vistazo al vender. En todos los planes.</p>
+        </div>
+      </div>
       <div class="card c-2 reveal">
         <div class="words" aria-hidden="true"><span>Hola<br>Hello<br>Olá<br>Bonjour<br>Hallo<br>Ciao<br>你好<br>こんにちは<br>Hola</span></div>
         <div>
@@ -422,8 +460,8 @@
   <div class="wrap">
     <h2 class="big reveal" data-i18n="how.title">Listo en minutos.</h2>
     <div class="steps">
-      <div class="step reveal"><h3 data-i18n="how.1.t">Descarga</h3><p data-i18n="how.1.p">Instálalo en tu computador con Windows.</p></div>
-      <div class="step reveal late"><h3 data-i18n="how.2.t">Agrega tus productos</h3><p data-i18n="how.2.p">Nombre y precio. Nada más.</p></div>
+      <div class="step reveal"><h3 data-i18n="how.1.t">Descarga</h3><p data-i18n="how.1.p">Instálalo en tu computador con Windows o Mac.</p></div>
+      <div class="step reveal late"><h3 data-i18n="how.2.t">Agrega tus productos</h3><p data-i18n="how.2.p">Nombre y precio. La foto, si quieres.</p></div>
       <div class="step reveal later"><h3 data-i18n="how.3.t">Empieza a vender</h3><p data-i18n="how.3.p">Toca, cobra y listo.</p></div>
     </div>
   </div>
@@ -474,6 +512,7 @@
           <li data-i18n="li.allPro">Todo lo de Pro</li>
           <li data-i18n="li.cajas">Cajas ilimitadas con una cuenta</li>
           <li data-i18n="li.adminPanel">Panel de administrador: ventas, pedidos y productos de todas las cajas</li>
+          <li data-i18n="li.intel">Inteligencia: predicciones, ganancias y gráficos a tu medida</li>
           <li data-i18n="li.support">Soporte prioritario</li>
         </ul>
         <a href="https://wa.me/573126270932?text=Quiero%20el%20plan%20Negocios%20de%20Your%20Business" target="_blank" rel="noopener" class="btn btn-ghost wa" data-wa="Negocios" data-i18n="plan.buyBiz">Quiero Negocios</a>
@@ -485,6 +524,8 @@
       <details class="reveal"><summary data-i18n="faq.2.q">¿Necesito internet?</summary><p data-i18n="faq.2.a">Solo para crear tu cuenta e iniciar sesión. Después vendes sin conexión.</p></details>
       <details class="reveal"><summary data-i18n="faq.3.q">¿Y si cancelo?</summary><p data-i18n="faq.3.a">Vuelves al plan Gratis y conservas todas tus ventas. Tienes 5 días hábiles para arrepentirte de la compra.</p></details>
       <details class="reveal"><summary data-i18n="faq.5.q">¿Puedo tener varias cajas o sucursales?</summary><p data-i18n="faq.5.a">Sí, con el plan Negocios. Instala la app en cada computador e inicia sesión con la misma cuenta; la caja principal aprueba cada una y desde ahí ves todas. Cada caja sigue vendiendo aunque se vaya el internet.</p></details>
+      <details class="reveal"><summary data-i18n="faq.6.q">¿Tengo que preparar mis datos para usar Inteligencia?</summary><p data-i18n="faq.6.a">No. La app usa las ventas que ya registras. Para las predicciones necesita al menos 21 días con ventas, y para ver tus ganancias agregas el costo de tus productos. Las predicciones son estimaciones, no garantías.</p></details>
+      <details class="reveal"><summary data-i18n="faq.7.q">¿Funciona en Mac?</summary><p data-i18n="faq.7.a">Sí, en versión beta, para macOS 10.15 o posterior. La primera vez debes autorizarla en los ajustes del Mac, y las versiones nuevas se descargan desde esta página.</p></details>
       <details class="reveal"><summary data-i18n="faq.4.q">¿Puedo probar Pro?</summary><p data-i18n="faq.4.a">Sí. Escríbenos y te damos 7 días de prueba.</p></details>
     </div>
   </div>
@@ -515,10 +556,25 @@
     <h2 class="big reveal late" data-i18n="dl.title">Tu negocio, en orden.</h2>
     <p class="sub reveal later" data-i18n="dl.sub">Descárgalo gratis y empieza a vender hoy.</p>
     <div class="reveal later" style="margin-top:34px">
-      <a href="https://github.com/SMH295/your-business/releases/download/v1.2.9/Your-Business-Setup-1.2.9.exe" class="btn btn-g" data-i18n="dl.cta">Descargar para Windows</a>
+      <a href="https://github.com/SMH295/your-business/releases/download/v1.3.0/Your-Business-Setup-1.3.0.exe" class="btn btn-g" data-i18n="dl.cta">Descargar para Windows</a>
     </div>
-    <div class="chips"><span>Windows 10 / 11</span><span>64-bit</span><span>v1.2.9</span></div>
+    <div class="chips"><span>Windows 10 / 11</span><span>64-bit</span><span>v1.3.0</span></div>
     <p class="smart" data-i18n-html="dl.smart">Si Windows muestra «Windows protegió su PC», toca <strong>Más información</strong> y luego <strong>Ejecutar de todos modos</strong>.</p>
+    <details class="mac" id="mac">
+      <summary data-i18n="mac.t">¿Tienes Mac? Descarga la versión beta</summary>
+      <div>
+        <div class="picks">
+          <a class="btn" href="https://github.com/SMH295/your-business/releases/download/v1.3.0/Your-Business-1.3.0-mac-arm64.dmg" data-i18n="mac.arm">Chip Apple (M1 o posterior)</a>
+          <a class="btn" href="https://github.com/SMH295/your-business/releases/download/v1.3.0/Your-Business-1.3.0-mac-x64.dmg" data-i18n="mac.intel">Procesador Intel</a>
+        </div>
+        <ol>
+          <li data-i18n-html="mac.1">Abre el archivo y arrastra <strong>Your Business</strong> a Aplicaciones.</li>
+          <li data-i18n-html="mac.2">Ábrela. El Mac dirá que no puede verificarla: toca <strong>Listo</strong> u <strong>OK</strong>, no la muevas a la papelera.</li>
+          <li data-i18n-html="mac.3">Ve a <strong>Ajustes del Sistema → Privacidad y seguridad</strong>, baja y toca <strong>Abrir de todos modos</strong>. Solo se hace una vez por versión.</li>
+        </ol>
+        <p data-i18n-html="mac.4">¿No sabes cuál es el tuyo? Menú Apple → <strong>Acerca de este Mac</strong>. Es beta: si algo falla, escríbenos por WhatsApp.</p>
+      </div>
+    </details>
   </div>
 </section>
 </main>
@@ -542,7 +598,7 @@ const I18N = {
     'nav.demo': 'Demo', 'demo.kicker': 'Interactive demo', 'demo.title': 'Try it right here.',
     'demo.sub': 'It’s the real app with sample data. Make a sale, check the board and explore every tab.',
     'demo.note': 'The data is just an example and isn’t saved.', 'demo.full': 'Open full screen', 'nav.features': 'Features', 'nav.how': 'How it works', 'nav.pricing': 'Pricing', 'nav.download': 'Download',
-    'hero.eyebrow': 'Point of sale for Windows',
+    'hero.eyebrow': 'Point of sale for Windows and Mac',
     'hero.title': 'Sell more.<br><span class="soft">Stress less.</span>',
     'hero.lead': 'Ring up sales in seconds, keep orders organized and see how your business is doing. Even when the internet goes down.',
     'hero.cta': 'Download free', 'hero.demo': 'Try the demo', 'hero.try': 'Try it yourself: open the interactive demo', 'hero.fine': 'Free up to 40 products · No card needed',
@@ -562,9 +618,20 @@ const I18N = {
     'feat.cajas.r1': 'Register 1', 'feat.cajas.r2': 'Downtown branch', 'feat.cajas.total': 'Whole business',
     'li.cajas': 'Unlimited registers with one account', 'li.adminPanel': 'Admin panel: sales, orders and products of every register',
     'faq.5.q': 'Can I have several registers or branches?', 'faq.5.a': 'Yes, with the Business plan. Install the app on each computer and sign in with the same account; the main register approves each one and sees them all. Every register keeps selling even if the internet goes down.',
+    'feat.int.1': '🔮 Next week you would sell between $3,170,000 and $4,690,000', 'feat.int.2': '📅 You sell 44% more on Fridays', 'feat.int.3': '🔗 People who buy fries often take a burger',
+    'feat.int.t': 'Insights: your business talks to you.', 'feat.int.p': 'The app learns from your sales: it predicts next week and tells you how much you earn and what stopped selling. You just pick the charts you want to see.',
+    'feat.pic.t': 'Your products, with photos.', 'feat.pic.p': 'Spot them at a glance while selling. On every plan.',
+    'li.intel': 'Insights: predictions, profit and charts your way',
+    'faq.6.q': 'Do I have to prepare my data to use Insights?', 'faq.6.a': 'No. The app uses the sales you already record. Predictions need at least 21 days with sales, and to see your profit you add the cost of your products. Predictions are estimates, not guarantees.',
+    'faq.7.q': 'Does it work on Mac?', 'faq.7.a': 'Yes, as a beta, on macOS 10.15 or later. The first time you need to allow it in your Mac’s settings, and new versions are downloaded from this page.',
+    'mac.t': 'On a Mac? Download the beta', 'mac.arm': 'Apple chip (M1 or later)', 'mac.intel': 'Intel processor',
+    'mac.1': 'Open the file and drag <strong>Your Business</strong> to Applications.',
+    'mac.2': 'Open it. Your Mac will say it can’t verify the app: click <strong>Done</strong> or <strong>OK</strong>, don’t move it to the trash.',
+    'mac.3': 'Go to <strong>System Settings → Privacy & Security</strong>, scroll down and click <strong>Open Anyway</strong>. You only do this once per version.',
+    'mac.4': 'Not sure which one is yours? Apple menu → <strong>About This Mac</strong>. It’s a beta: if something fails, message us on WhatsApp.',
     'feat.csv.t': 'Export to Excel.', 'feat.csv.p': 'Hand your sales to your accountant.',
-    'how.title': 'Ready in minutes.', 'how.1.t': 'Download', 'how.1.p': 'Install it on your Windows computer.',
-    'how.2.t': 'Add your products', 'how.2.p': 'Name and price. That’s it.', 'how.3.t': 'Start selling', 'how.3.p': 'Tap, charge, done.',
+    'how.title': 'Ready in minutes.', 'how.1.t': 'Download', 'how.1.p': 'Install it on your Windows or Mac computer.',
+    'how.2.t': 'Add your products', 'how.2.p': 'Name and price. Add a photo if you like.', 'how.3.t': 'Start selling', 'how.3.p': 'Tap, charge, done.',
     'price.title': 'Start free.', 'price.sub': 'Upgrade only when you need to.', 'price.monthly': 'Monthly', 'price.yearly': 'Yearly',
     'price.forever': 'forever', 'price.per': 'COP / month',
     'plan.free': 'Free', 'plan.biz': 'Business', 'plan.popular': 'MOST POPULAR', 'plan.freeCta': 'Download free',

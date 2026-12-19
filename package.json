@@ -1,11 +1,11 @@
 {
   "name": "your-business",
-  "version": "1.2.9",
+  "version": "1.3.0",
   "description": "Sistema POS para pequeños negocios",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "node dev.js",
-    "test": "node --no-warnings --test test/",
+    "test": "node --no-warnings --test \"test/*.test.mjs\"",
     "build": "cross-env ELECTRON_RUN_AS_NODE=0 electron-vite build",
     "preview": "cross-env ELECTRON_RUN_AS_NODE=0 electron-vite preview",
     "dist": "cross-env ELECTRON_RUN_AS_NODE=0 electron-vite build && electron-builder",
@@ -43,6 +43,14 @@
       "out/**/*",
       "package.json"
     ],
+    "afterPack": "scripts/after-pack.js",
+    "mac": {
+      "target": "dmg",
+      "icon": "resources/icon.png",
+      "category": "public.app-category.business",
+      "identity": null,
+      "artifactName": "Your-Business-${version}-mac-${arch}.${ext}"
+    },
     "win": {
       "target": "nsis",
       "icon": "resources/icon.ico"

@@ -204,8 +204,7 @@ function Scatter({ c, fmt, label, onFilter, w }) {
       <svg width={w} height={H + 16} className="block">
         <Grid {...{ w, min, max: 1, fmt }} unit="pct" />
         {[0, mx / 2, mx].map((v) => <text key={v} x={x(v)} y={H - 8} textAnchor="middle" style={ink}>{fmt(v, 'count', true)}</text>)}
-        <text x={w - PAD.r} y={H + 10} textAnchor="end" style={ink}>{t('ins.m.units')} →</text>
-        <text x={4} y={10} style={ink}>{t('ins.m.margin')}</text>
+        <text x={w - PAD.r} y={H + 10} textAnchor="end" style={ink}>↑ {t('ins.m.margin')} · {t('ins.m.units')} →</text>
         {c.points.map((q, i) => (
           <g key={q.key} tabIndex={0} role="button" aria-label={`${label('product', q.key)}: ${fmt(q.x, 'count')}, ${fmt(q.y, 'pct')}`} style={{ cursor: onFilter ? 'pointer' : 'default', outline: 'none' }}
             onMouseEnter={() => setAt(i)} onMouseLeave={() => setAt(null)} onFocus={() => setAt(i)} onBlur={() => setAt(null)}
